@@ -86,3 +86,18 @@ DEBUG_STATUS.md
 RESUMO_TRABALHO_HOJE_*.md
 ANALISE_COMPLETA_*.md
 
+# Database dumps & local databases — NEVER version (P0-3)
+# Backups must live outside Git.
+backups/
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+# Schema/migration SQL that is source code, not data:
+!backend/database/migrations/*.sql
+!backend/scripts/*.sql
+!backend/create_flow_folders.sql
+
+# Deploy artifacts (P0-2)
+.deploy/*.zip
+
