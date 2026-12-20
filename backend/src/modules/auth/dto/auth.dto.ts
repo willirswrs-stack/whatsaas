@@ -59,15 +59,7 @@ export class SocialExchangeTokenDto {
   code: string;
 }
 
-export class ResetPasswordDto {
-  @ApiProperty({ example: 'john@example.com' })
-  @IsEmail()
-  email: string;
-
-  @ApiProperty({ example: 'securepassword123' })
-  @IsString()
-  @MinLength(6)
-  newPassword: string;
-}
+// P0-1: ResetPasswordDto removido junto com a rota publica de reset
+// (account takeover). Ver auth.controller.ts.
 
 

@@ -87,8 +87,16 @@ async function bootstrap() {
 
     if (!admin) {
       logger.log('Creating admin user...');
+      // P0-5: sem senha padrao conhecida — exige ADMIN_DEFAULT_PASSWORD.
+      const adminPassword = process.env.ADMIN_DEFAULT_PASSWORD;
+      if (!adminPassword) {
+        logger.error(
+          '❌ ADMIN_DEFAULT_PASSWORD nao definida. Defina a variavel de ambiente para criar o admin (nenhum fallback e usado).',
+        );
+        process.exit(1);
+      }
       const salt = await bcrypt.genSalt();
-      const passwordHash = await bcrypt.hash('admin123', salt);
+      const passwordHash = await bcrypt.hash(adminPassword, salt);
 
       admin = userRepo.create({
         email: adminEmail,
@@ -99,7 +107,7 @@ async function bootstrap() {
       });
 
       await userRepo.save(admin);
-      logger.log(`✅ Admin created: ${admin.email} (password: admin123)`);
+      logger.log(`✅ Admin created: ${admin.email} (senha definida via ADMIN_DEFAULT_PASSWORD)`);
     } else {
       logger.log('ℹ️ Admin user already exists.');
     }
