@@ -4,7 +4,7 @@ const ssh = new NodeSSH();
 const config = {
     host: '2.25.159.205',
     username: 'root',
-    password: '981952897Wr@',
+    password: process.env.VPS_SSH_PASSWORD,
     readyTimeout: 60000
 };
 

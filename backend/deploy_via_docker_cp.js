@@ -6,7 +6,7 @@ const ssh = new NodeSSH();
 
 async function deploy() {
     console.log('🚀 Deploy via docker cp...\n');
-    await ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 30000 });
+    await ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 30000 });
 
     // ─── 1. Verificar onde os arquivos foram enviados ───
     console.log('1. Verificando arquivos enviados em /root/whatsaas...');

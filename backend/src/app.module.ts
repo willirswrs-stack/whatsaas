@@ -115,7 +115,7 @@ import { ChipAgentModule } from './modules/chip-agent/chip-agent.module';
           port: parseInt(configService.get<string>('REDIS_PORT') || '6379', 10),
           password: configService.get<string>('REDIS_PASSWORD'),
         };
-        console.log('🔌 [APP-MODULE] Connection:', redisConfig);
+        // NAO logar redisConfig: o objeto contem a senha do Redis (P1-5).
         return {
           connection: redisConfig,
           defaultJobOptions: {

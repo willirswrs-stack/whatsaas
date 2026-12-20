@@ -1,7 +1,14 @@
 const PORT = process.env.PORT || '3333';
 const BASE_URL = `http://localhost:${PORT}/api/v1`;
 const LOGIN_EMAIL = 'admin@whatsaas.com';
-const LOGIN_PASS = 'admin123';
+// P0-5: senha vem do ambiente — sem fallback conhecido.
+const LOGIN_PASS = process.env.ADMIN_DEFAULT_PASSWORD;
+if (!LOGIN_PASS) {
+  console.error(
+    '❌ Defina ADMIN_DEFAULT_PASSWORD no ambiente para rodar a validacao do sistema.',
+  );
+  process.exit(1);
+}
 
 async function request(path: string, options: any = {}) {
   try {

@@ -4,12 +4,15 @@ import { Queue } from 'bullmq';
 import { createBullBoard } from '@bull-board/api';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import { ExpressAdapter } from '@bull-board/express';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
 import {
   DISPATCH_QUEUE,
   WARMUP_QUEUE,
   PROXY_HEALTH_QUEUE,
   RECONNECTION_QUEUE,
 } from '../../config/bull.config';
+import { BullBoardAuthMiddleware } from './bull-board-auth.middleware';
 
 @Module({
   imports: [
@@ -19,7 +22,15 @@ import {
       { name: PROXY_HEALTH_QUEUE },
       { name: RECONNECTION_QUEUE },
     ),
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get<string>('JWT_SECRET'),
+      }),
+    }),
   ],
+  providers: [BullBoardAuthMiddleware],
 })
 export class BullBoardModule implements NestModule {
   private readonly logger = new Logger(BullBoardModule.name);
@@ -46,8 +57,10 @@ export class BullBoardModule implements NestModule {
       serverAdapter,
     });
 
-    this.logger.log(`Bull Board initialized at /api/v1${path}`);
+    this.logger.log(`Bull Board initialized at /api/v1${path} (auth required)`);
 
+    // P0-4: autenticacao ANTES do router do Bull Board.
+    consumer.apply(BullBoardAuthMiddleware).forRoutes(path);
     consumer.apply(serverAdapter.getRouter()).forRoutes(path);
   }
 }

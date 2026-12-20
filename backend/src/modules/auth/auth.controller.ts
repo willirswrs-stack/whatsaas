@@ -22,7 +22,6 @@ import {
   LoginDto,
   AuthResponseDto,
   SocialExchangeTokenDto,
-  ResetPasswordDto,
 } from './dto/auth.dto';
 
 
@@ -51,14 +50,12 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
-  @Post('reset-password')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Reset user password with email' })
-  @ApiResponse({ status: 200, description: 'Password reset successful' })
-  @ApiResponse({ status: 401, description: 'User not found' })
-  async resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.authService.resetUserPassword(dto);
-  }
+  // P0-1 (account takeover): a rota publica POST /auth/reset-password foi
+  // REMOVIDA — ela trocava a senha de qualquer conta apenas com o e-mail.
+  // Sem infraestrutura de e-mail para um fluxo com token expirável, o reset
+  // fica restrito a operacao administrativa autenticada (reset-admin abaixo,
+  // protegida por ADMIN_RESET_TOKEN). A rota retorna 404, como no patch de
+  // producao de 06/12/2026.
 
   @Post('reset-admin')
   @ApiOperation({ summary: 'Force reset admin password' })

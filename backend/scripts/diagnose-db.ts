@@ -6,7 +6,7 @@ async function diagnose() {
         host: 'localhost',
         port: 5433,
         user: 'wathsaas',
-        password: 'wathsaas_secret_2024',
+        password: process.env.DATABASE_PASSWORD,
         database: 'wathsaas',
     });
 

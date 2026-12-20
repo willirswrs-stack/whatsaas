@@ -5,7 +5,7 @@ const client = new Client({
     user: 'wathsaas',
     host: 'localhost',
     database: 'wathsaas',
-    password: 'wathsaas_secret_2024',
+    password: process.env.DATABASE_PASSWORD,
     port: 5433,
 });
 

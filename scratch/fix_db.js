@@ -5,7 +5,7 @@ const { NodeSSH } = require('node-ssh');
 const sshConfig = {
     host: '2.25.159.205',
     username: 'root',
-    password: '981952897Wr@',
+    password: process.env.VPS_SSH_PASSWORD,
     readyTimeout: 60000
 };
 
@@ -14,7 +14,7 @@ const localDbConfig = {
     host: 'localhost',
     port: 5433,
     user: 'wathsaas',
-    password: 'wathsaas_secret_2024',
+    password: process.env.DATABASE_PASSWORD,
     database: 'wathsaas'
 };
 

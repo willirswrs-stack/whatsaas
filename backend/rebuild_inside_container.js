@@ -3,7 +3,7 @@ const ssh = new NodeSSH();
 
 async function rebuildInsideContainer() {
     console.log('🔨 Rebuild dentro do container frontend...\n');
-    await ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 120000 });
+    await ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 120000 });
 
     // 1. Copiar o ClientLayout corrigido para dentro do container
     console.log('1. Copiando ClientLayout.tsx corrigido para dentro do container...');

@@ -3,10 +3,10 @@ const ssh = new NodeSSH();
 
 async function testAndFix() {
     await ssh.connect({
-        host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 30000
+        host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 30000
     });
 
-    const apiKey = '429683C4C977415CAAFCCE10F7D57E11';
+    const apiKey = process.env.EVOLUTION_API_KEY;
     const db = 'wathsaas';
 
     console.log('=== TESTE: 3169 ENVIANDO PARA 35999963345 ===');

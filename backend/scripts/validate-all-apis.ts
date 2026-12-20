@@ -77,7 +77,7 @@ async function testAuth() {
     // Login
     const loginResult = await makeRequest('POST', '/auth/login', {
         email: 'admin@whatsaas.com',
-        password: 'admin123',
+        password: process.env.TEST_LOGIN_PASSWORD,
     }, false);
 
     if (loginResult.status === 200 && loginResult.data.accessToken) {
@@ -108,7 +108,7 @@ async function testAuth() {
             console.log('   → Admin resetado, tentando login novamente...');
             const retryLogin = await makeRequest('POST', '/auth/login', {
                 email: 'admin@whatsaas.com',
-                password: 'admin123',
+                password: process.env.TEST_LOGIN_PASSWORD,
             }, false);
             if (retryLogin.status === 200 && retryLogin.data.accessToken) {
                 authToken = retryLogin.data.accessToken;

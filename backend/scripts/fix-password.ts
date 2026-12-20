@@ -7,7 +7,7 @@ async function fixPassword() {
         host: 'localhost',
         port: 5432,
         username: 'wathsaas',
-        password: 'wathsaas_secret_2024',
+        password: process.env.DATABASE_PASSWORD,
         database: 'wathsaas',
         synchronize: false,
         logging: false,
@@ -17,7 +17,12 @@ async function fixPassword() {
         await ds.initialize();
         console.log('✅ Conectado!');
 
-        const newPassword = 'admin123';
+        // P0-5: a nova senha vem do ambiente — nunca um valor conhecido.
+        const newPassword = process.env.ADMIN_DEFAULT_PASSWORD;
+        if (!newPassword) {
+            console.error('❌ Defina ADMIN_DEFAULT_PASSWORD no ambiente para redefinir a senha.');
+            return;
+        }
         const hash = await bcrypt.hash(newPassword, 12);
 
         const result = await ds.query(
@@ -27,7 +32,7 @@ async function fixPassword() {
 
         if (result.length > 0) {
             console.log(`✅ Senha atualizada para: ${result[0].email} [${result[0].role}]`);
-            console.log(`   Nova senha: ${newPassword}`);
+            console.log('   Nova senha: (a definida em ADMIN_DEFAULT_PASSWORD — nao exibida)');
         } else {
             console.log('❌ Usuário não encontrado!');
         }

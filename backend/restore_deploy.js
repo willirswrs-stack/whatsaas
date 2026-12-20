@@ -3,7 +3,7 @@ const ssh = new NodeSSH();
 
 async function restoreDeploy() {
     console.log('🔧 Restaurando com JS compilado correto...\n');
-    await ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 30000 });
+    await ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 30000 });
 
     // 1. Enviar o JS compilado corretamente para a VPS
     console.log('1. Enviando groq.adapter.js compilado para VPS...');
