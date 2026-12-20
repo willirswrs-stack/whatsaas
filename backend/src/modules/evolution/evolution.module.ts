@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { EvolutionApiService } from './evolution-api.service';
 import { EvolutionWebhookController } from './evolution-webhook.controller';
+import { EvolutionWebhookSecretGuard } from './guards/evolution-webhook-secret.guard';
 import { Instance } from '../instances/entities/instance.entity';
 import {
   Campaign,
@@ -33,7 +34,7 @@ import { InboxModule } from '../inbox/inbox.module';
     forwardRef(() => InboxModule),
   ],
   controllers: [EvolutionWebhookController],
-  providers: [EvolutionApiService],
+  providers: [EvolutionApiService, EvolutionWebhookSecretGuard],
   exports: [EvolutionApiService],
 })
 export class EvolutionModule {}

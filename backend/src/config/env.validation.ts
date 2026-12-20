@@ -35,4 +35,12 @@ export const envValidationSchema = Joi.object({
 
   // CORS
   CORS_ORIGINS: Joi.string().default('http://localhost:3000'),
+
+  // Admin / seguranca (P0-5, P0-4, P0-6) — opcionais no schema, mas os
+  // fluxos que dependem deles FALHAM sem as variaveis (sem fallback):
+  ADMIN_DEFAULT_PASSWORD: Joi.string().min(8).optional(),
+  ADMIN_RESET_TOKEN: Joi.string().min(16).optional(),
+  BULL_BOARD_USERNAME: Joi.string().optional(),
+  BULL_BOARD_PASSWORD: Joi.string().min(8).optional(),
+  EVOLUTION_WEBHOOK_SECRET: Joi.string().min(16).optional(),
 });

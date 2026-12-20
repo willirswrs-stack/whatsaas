@@ -5,6 +5,7 @@ import {
   Logger,
   Inject,
   forwardRef,
+  UseGuards,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -22,7 +23,8 @@ import { GroupWarmupService } from '../anti-ban/group-warmup.service';
 import { InboxService } from '../inbox/inbox.service';
 import { WhatsAppProviderFactory } from '../whatsapp/whatsapp-provider.factory';
 
-import { SkipThrottle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { EvolutionWebhookSecretGuard } from './guards/evolution-webhook-secret.guard';
 
 interface EvolutionWebhookPayload {
   instance: string;
@@ -32,7 +34,12 @@ interface EvolutionWebhookPayload {
 
 import { EventsGateway } from '../events/events.gateway';
 
-@SkipThrottle()
+// P0-6: webhook autenticado por segredo compartilhado e COM throttle.
+// O @SkipThrottle() antigo foi removido; o limite dedicado (1000/min) e
+// alto porque webhooks chegam em rajada do mesmo IP (a Evolution), mas
+// a rota nao fica mais ilimitada.
+@UseGuards(EvolutionWebhookSecretGuard)
+@Throttle({ default: { limit: 1000, ttl: 60000 } })
 @Controller('webhooks')
 export class EvolutionWebhookController {
   private readonly logger = new Logger(EvolutionWebhookController.name);

@@ -8,7 +8,7 @@ const path = require('path');
 const fs = require('fs');
 const ssh = new NodeSSH();
 
-const VPS = { host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 60000 };
+const VPS = { host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 60000 };
 const BACKEND_SRC = path.join(__dirname, 'src/modules/ai/providers/groq.adapter.ts');
 const FRONTEND_LAYOUT = 'C:/Users/Usuario/whatsaas/frontend/src/components/ClientLayout.tsx';
 

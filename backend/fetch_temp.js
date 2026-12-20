@@ -5,7 +5,7 @@ const axios = require('axios');
 
 (async () => {
     try {
-        const pool = new Pool({host: 'localhost', port: 5433, user: 'wathsaas', password: 'wathsaas_secret_2024', database: 'wathsaas'});
+        const pool = new Pool({host: 'localhost', port: 5433, user: 'wathsaas', password: process.env.DATABASE_PASSWORD, database: 'wathsaas'});
         const res = await pool.query("SELECT * FROM waba_accounts WHERE status='active' LIMIT 1");
         const account = res.rows[0];
 

@@ -9,7 +9,7 @@
 const axios = require('axios');
 
 const API_URL = 'http://localhost:3333/api/v1';
-const ADMIN_TOKEN = 'PASTE_YOUR_SUPER_ADMIN_JWT_HERE'; // User needs to provide this
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN; // User needs to provide this
 
 const TENANT_ID = 'YOUR_TENANT_ID';
 const CAMPAIGN_NAME = `STRESS_TEST_${new Date().getTime()}`;

@@ -3,7 +3,7 @@ const ssh = new NodeSSH();
 
 async function forceDeployVPS() {
     console.log('🚀 Iniciando deploy forçado na VPS...\n');
-    await ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 60000 });
+    await ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 60000 });
 
     // 1. Force Pull Git repository
     console.log('1. Forçando o pull das atualizações do GitHub...');

@@ -8,7 +8,7 @@ export const BullConfig = BullModule.forRootAsync({
       port: configService.get('REDIS_PORT', 6379),
       password: configService.get('REDIS_PASSWORD'),
     };
-    console.log('🔌 [BULL-CONFIG] Connection:', redisConfig);
+    // NAO logar redisConfig: o objeto contem a senha do Redis (P1-5).
     return {
       connection: redisConfig,
       defaultJobOptions: {

@@ -8,11 +8,18 @@ const rootDir = path.join(__dirname, '..');
 const zipPath = path.join(__dirname, 'whatsaas.zip');
 
 const config = {
-    host: '2.25.159.205',
-    username: 'root',
-    password: '981952897Wr@',
+    // Credenciais via ambiente — NUNCA hard-code (P0-2).
+    // A senha que estava neste arquivo vazou no historico do Git e precisa ser rotacionada.
+    host: process.env.VPS_HOST,
+    username: process.env.VPS_USER || 'root',
+    password: process.env.VPS_SSH_PASSWORD,
     readyTimeout: 60000
 };
+
+if (!config.host || !config.password) {
+    console.error('Defina VPS_HOST e VPS_SSH_PASSWORD no ambiente para rodar o deploy.');
+    process.exit(1);
+}
 
 async function zipProject() {
     console.log('📦 Compactando projeto...');

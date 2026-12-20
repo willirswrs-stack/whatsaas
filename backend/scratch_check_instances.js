@@ -3,7 +3,7 @@ const c = new Client({
     host: '127.0.0.1',
     port: 5433,
     user: 'wathsaas',
-    password: 'wathsaas_secret_2024',
+    password: process.env.DATABASE_PASSWORD,
     database: 'wathsaas'
 });
 c.connect()

@@ -1,7 +1,7 @@
 const { NodeSSH } = require('node-ssh');
 const ssh = new NodeSSH();
 
-ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 30000 })
+ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 30000 })
 .then(async () => {
     const r1 = await ssh.execCommand('docker exec -i whatsaas-postgres psql -U postgres -d wathsaas -c "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = \'instances\' ORDER BY ordinal_position;" 2>&1');
     console.log('COLUNAS - instances:');

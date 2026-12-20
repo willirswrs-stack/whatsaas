@@ -21,7 +21,7 @@ const WEBSHARE_API_KEY = process.env.WEBSHARE_API_KEY;
 
 // Credenciais para login (usar admin@whatsaas.com ou seu user)
 const TEST_EMAIL = 'admin@whatsaas.com';
-const TEST_PASSWORD = 'admin123'; // Alterar se necessário
+const TEST_PASSWORD = process.env.TEST_LOGIN_PASSWORD; // Alterar se necessário
 
 const DIVIDER = '═'.repeat(60);
 const LINE = '─'.repeat(60);

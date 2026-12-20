@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -236,6 +237,21 @@ export class AuthService {
     });
   }
 
+  /**
+   * P0-5: a senha do super admin NUNCA tem fallback conhecido.
+   * Sem ADMIN_DEFAULT_PASSWORD definida, seed/reset falham com erro claro.
+   */
+  private getRequiredAdminPassword(): string {
+    const password = this.configService.get<string>('ADMIN_DEFAULT_PASSWORD');
+    if (!password) {
+      throw new InternalServerErrorException(
+        'ADMIN_DEFAULT_PASSWORD environment variable is not set. ' +
+          'Refusing to create/reset the admin account with a default password.',
+      );
+    }
+    return password;
+  }
+
   async seed() {
     // 1. Create Plans
     const plans = [
@@ -288,8 +304,7 @@ export class AuthService {
         );
       }
 
-      const defaultAdminPass =
-        this.configService.get<string>('ADMIN_DEFAULT_PASSWORD') || 'admin123';
+      const defaultAdminPass = this.getRequiredAdminPassword();
       const passwordHash = await bcrypt.hash(defaultAdminPass, 12);
       await this.userRepo.save(
         this.userRepo.create({
@@ -309,8 +324,7 @@ export class AuthService {
     const adminEmail = 'admin@whatsaas.com';
     const user = await this.userRepo.findOne({ where: { email: adminEmail } });
 
-    const defaultAdminPass =
-      this.configService.get<string>('ADMIN_DEFAULT_PASSWORD') || 'admin123';
+    const defaultAdminPass = this.getRequiredAdminPassword();
     const newPasswordHash = await bcrypt.hash(defaultAdminPass, 12);
 
     if (user) {
@@ -399,21 +413,11 @@ export class AuthService {
     };
   }
 
-  async resetUserPassword(dto: { email: string; newPassword: string }) {
-    const user = await this.userRepo.findOne({
-      where: { email: dto.email },
-    });
-
-    if (!user) {
-      throw new UnauthorizedException('Usuário não encontrado com este e-mail');
-    }
-
-    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
-    user.passwordHash = passwordHash;
-    await this.userRepo.save(user);
-
-    return { message: 'Senha redefinida com sucesso' };
-  }
+  // P0-1 (account takeover): o metodo publico de reset de senha apenas com
+  // e-mail foi REMOVIDO. Nao existe infraestrutura de e-mail neste projeto
+  // para um fluxo seguro com token, entao a redefinicao de senha de usuarios
+  // e uma operacao administrativa autenticada (ver rota reset-admin, que
+  // exige ADMIN_RESET_TOKEN) ate que um fluxo com token expirável exista.
 }
 
 

@@ -3,7 +3,7 @@ const ssh = new NodeSSH();
 
 async function runMigration() {
     console.log('🔄 Executando migration na VPS...');
-    await ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 60000 });
+    await ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 60000 });
 
     const migration = await ssh.execCommand(
         'docker exec whatsaas-backend npx typeorm migration:run -d dist/src/config/database.config.js 2>&1'

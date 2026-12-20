@@ -1,7 +1,7 @@
 const axios = require('axios');
 
 const EVO_URL = 'http://localhost:8081';
-const API_KEY = 'evolution_key_2024';
+const API_KEY = process.env.EVOLUTION_API_KEY;
 
 async function cleanEvolution() {
     try {

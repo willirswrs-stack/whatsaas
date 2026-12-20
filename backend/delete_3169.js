@@ -22,7 +22,7 @@ async function limpeza3169() {
     console.log(`Instance Name: ${INST_NAME}\n`);
 
     try {
-        await ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 30000 });
+        await ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 30000 });
         console.log('✅ Conectado!\n');
 
         // ─────────────────────────────────────────────
