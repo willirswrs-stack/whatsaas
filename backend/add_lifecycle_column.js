@@ -1,7 +1,7 @@
 const { Client } = require('pg');
 
 const client = new Client({
-    connectionString: 'postgresql://wathsaas:wathsaas_secret_2024@localhost:5433/wathsaas'
+    connectionString: process.env.DATABASE_URL
 });
 
 (async () => {

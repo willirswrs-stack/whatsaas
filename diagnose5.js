@@ -3,7 +3,7 @@ const ssh = new NodeSSH();
 
 async function diagnose() {
     await ssh.connect({
-        host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 30000
+        host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 30000
     });
 
     const db = 'wathsaas';

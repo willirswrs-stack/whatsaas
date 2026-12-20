@@ -7,7 +7,7 @@ async function fixPassword() {
         host: 'localhost',
         port: 5432,
         username: 'wathsaas',
-        password: 'wathsaas_secret_2024',
+        password: process.env.DATABASE_PASSWORD,
         database: 'wathsaas',
         synchronize: false,
         logging: false,

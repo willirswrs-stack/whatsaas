@@ -1,7 +1,7 @@
 const { Client } = require('pg');
 
 const client = new Client({
-    host: 'localhost', port: 5433, user: 'wathsaas', password: 'wathsaas_secret_2024', database: 'wathsaas'
+    host: 'localhost', port: 5433, user: 'wathsaas', password: process.env.DATABASE_PASSWORD, database: 'wathsaas'
 });
 
 async function run() {

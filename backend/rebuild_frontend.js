@@ -3,7 +3,7 @@ const ssh = new NodeSSH();
 
 async function rebuildFrontend() {
     console.log('🔨 Rebuild do frontend Next.js na VPS...\n');
-    await ssh.connect({ host: '2.25.159.205', username: 'root', password: '981952897Wr@', readyTimeout: 120000 });
+    await ssh.connect({ host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 120000 });
 
     // 1. Verificar se o source está em /root/whatsaas/frontend
     const hasSrc = await ssh.execCommand('test -f /root/whatsaas/frontend/src/components/ClientLayout.tsx && echo YES || echo NO');
