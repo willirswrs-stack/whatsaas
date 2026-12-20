@@ -6,7 +6,7 @@ async function testInstances() {
         host: '2.25.159.205', username: 'root', password: process.env.VPS_SSH_PASSWORD, readyTimeout: 30000
     });
 
-    const apiKey = '429683C4C977415CAAFCCE10F7D57E11';
+    const apiKey = process.env.EVOLUTION_API_KEY;
     // Instâncias open: 3169, 35999963345, 63991022401
     // O usuário É o 3169 (556293443169), então vamos testar das OUTRAS instâncias para o número do usuário
     // Número do usuário: 556293443169

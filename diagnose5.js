@@ -7,7 +7,7 @@ async function diagnose() {
     });
 
     const db = 'wathsaas';
-    const apiKey = '429683C4C977415CAAFCCE10F7D57E11';
+    const apiKey = process.env.EVOLUTION_API_KEY;
     const evoUrl = 'http://localhost:8081'; // porta correta externamente
 
     console.log('\n=== INSTÂNCIAS NO BANCO DE DADOS ===');

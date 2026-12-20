@@ -7,7 +7,7 @@ async function fix() {
     });
 
     const db = 'wathsaas';
-    const apiKey = '429683C4C977415CAAFCCE10F7D57E11';
+    const apiKey = process.env.EVOLUTION_API_KEY;
 
     console.log('Buscando instâncias na Evolution API...');
     const evoRaw = await ssh.execCommand(`curl -s -m 15 "http://localhost:8081/instance/fetchInstances" -H "apikey: ${apiKey}"`);
