@@ -10,6 +10,13 @@ import { WhatsAppProviderFactory } from '../whatsapp/whatsapp-provider.factory';
 import { HumanBehaviorService } from './human-behavior.service';
 import { ActivePreventionService } from './active-prevention.service';
 import { AiService } from '../ai/ai.service';
+import {
+  pickDefaultMedia,
+  DEFAULT_WARMUP_IMAGES,
+  DEFAULT_WARMUP_STICKERS,
+} from './media-proportions';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Processor(WARMUP_QUEUE)
 @Injectable()
@@ -89,6 +96,8 @@ export class WarmupProcessor extends WorkerHost {
       msgType,
       isAudio,
       mediaUrl,
+      agentGuardProfileIds,
+      agentSession,
     } = job.data;
     const resolvedProvider = provider || 'evolution';
     const targetType = msgType || (isAudio ? 'audio' : 'text');
@@ -98,6 +107,21 @@ export class WarmupProcessor extends WorkerHost {
     );
 
     try {
+      // Mensagem de agente enfileirada: revalida as travas AGORA
+      // (kill switch/saúde/teto/janela podem ter fechado desde o
+      // enqueue). Bloqueio não lança erro: sem retry, só não envia.
+      if (
+        agentGuardProfileIds?.length &&
+        !(await this.warmupService.validateAgentMessageBeforeSend(
+          agentGuardProfileIds,
+        ))
+      ) {
+        this.logger.warn(
+          `🛑 Mensagem de agente bloqueada na revalidação do envio: ${instanceName} -> ${toPhone}`,
+        );
+        return { success: false, reason: 'agent_guard_blocked' };
+      }
+
       let senderInstance: Instance | null = null;
       // VERIFICAÇÃO DE SEGURANÇA 1: O remetente ainda está conectado?
       if (instanceId) {
@@ -149,31 +173,64 @@ export class WarmupProcessor extends WorkerHost {
       let result: any;
 
       if (targetType === 'audio') {
-        this.logger.log(`🎙️ Generating voice TTS for warmup background job...`);
-        const HUMAN_VOICES = ['nova', 'onyx', 'echo', 'shimmer', 'fable', 'alloy'];
-        const voice = senderInstance?.metaConfig?.voiceProfile || HUMAN_VOICES[Math.floor(Math.random() * HUMAN_VOICES.length)];
-        const speed = Number(senderInstance?.metaConfig?.voiceSpeed) || 1.0;
-        const model = senderInstance?.metaConfig?.voiceModel || 'tts-1-hd';
-
+        // Áudio já sintetizado pelo agente (voz fixa da persona em
+        // mediaUrl): envia o arquivo direto, SEM re-sintetizar com
+        // voz aleatória e sem custo duplicado. Só sem mediaUrl (ou
+        // arquivo ausente) cai para a síntese padrão, com voz
+        // determinística por instância.
         let base64Audio = '';
-        try {
-          const buffer = await this.aiService.synthesizeSpeech(
-            content,
-            voice,
-            speed,
-            model,
-            tenantId,
-          );
-          base64Audio = buffer.toString('base64');
-        } catch (synthErr) {
-          this.logger.warn(`TTS Synthesis failed: ${synthErr.message}. Fallback to text.`);
+        let remoteAudioUrl = '';
+        if (mediaUrl) {
+          const buffer = this.readLocalMediaBuffer(mediaUrl);
+          if (buffer) {
+            base64Audio = buffer.toString('base64');
+            this.logger.log(
+              `🎙️ Usando áudio pré-sintetizado do agente (${mediaUrl}), sem nova síntese.`,
+            );
+          } else if (/^https?:\/\//.test(mediaUrl)) {
+            remoteAudioUrl = mediaUrl;
+          } else {
+            this.logger.warn(
+              `🎙️ mediaUrl do agente inacessível (${mediaUrl}); caindo para síntese padrão.`,
+            );
+          }
         }
 
-        if (base64Audio) {
+        if (!base64Audio && !remoteAudioUrl) {
+          this.logger.log(`🎙️ Generating voice TTS for warmup background job...`);
+          const HUMAN_VOICES = ['nova', 'onyx', 'echo', 'shimmer', 'fable', 'alloy'];
+          const deterministicVoice = () => {
+            let hash = 0;
+            const str = instanceId || instanceName || '';
+            for (let i = 0; i < str.length; i++) {
+              hash = (Math.imul(31, hash) + str.charCodeAt(i)) | 0;
+            }
+            return HUMAN_VOICES[Math.abs(hash) % HUMAN_VOICES.length];
+          };
+          const voice =
+            senderInstance?.metaConfig?.voiceProfile || deterministicVoice();
+          const speed = Number(senderInstance?.metaConfig?.voiceSpeed) || 1.0;
+          const model = senderInstance?.metaConfig?.voiceModel || 'tts-1-hd';
+
+          try {
+            const buffer = await this.aiService.synthesizeSpeech(
+              content,
+              voice,
+              speed,
+              model,
+              tenantId,
+            );
+            base64Audio = buffer.toString('base64');
+          } catch (synthErr) {
+            this.logger.warn(`TTS Synthesis failed: ${synthErr.message}. Fallback to text.`);
+          }
+        }
+
+        if (base64Audio || remoteAudioUrl) {
           await client.sendPresence(instanceName, toPhone, 'recording', 3000);
           result = await client.sendMedia(instanceName, toPhone, {
             type: 'audio',
-            url: base64Audio,
+            url: remoteAudioUrl || base64Audio,
             filename: 'audio.mp3',
           });
         } else {
@@ -182,13 +239,9 @@ export class WarmupProcessor extends WorkerHost {
         }
       } else if (targetType === 'image') {
         this.logger.log(`🖼️ Sending warmup image...`);
-        const sampleImages = [
-          'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&auto=format&fit=crop',
-          'https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&auto=format&fit=crop',
-        ];
         const imgUrl =
           mediaUrl ||
-          sampleImages[Math.floor(Math.random() * sampleImages.length)];
+          pickDefaultMedia(DEFAULT_WARMUP_IMAGES, `${instanceId}:${content}`);
 
         await client.sendPresence(instanceName, toPhone, 'composing', 2000);
         result = await client.sendMedia(instanceName, toPhone, {
@@ -198,12 +251,12 @@ export class WarmupProcessor extends WorkerHost {
         });
       } else if (targetType === 'sticker') {
         this.logger.log(`🏷️ Sending warmup sticker...`);
-        const sampleStickers = [
-          'https://raw.githubusercontent.com/wppconnect-team/wppconnect/main/templates/sticker.webp',
-        ];
         const stickerUrl =
           mediaUrl ||
-          sampleStickers[Math.floor(Math.random() * sampleStickers.length)];
+          pickDefaultMedia(
+            DEFAULT_WARMUP_STICKERS,
+            `${instanceId}:${content}`,
+          );
 
         await client.sendPresence(instanceName, toPhone, 'composing', 1500);
         if (client.sendSticker) {
@@ -238,6 +291,11 @@ export class WarmupProcessor extends WorkerHost {
           });
       }
 
+      // Sessão do agente: memória/log contam a partir do envio real.
+      if (agentSession) {
+        await this.warmupService.notifyAgentMessageSent(agentSession);
+      }
+
       this.logger.log(
         `✅ Warmup Message (${targetType}) Sent with Active Protection | instanceName=${instanceName} | to=${toPhone}`,
       );
@@ -247,6 +305,24 @@ export class WarmupProcessor extends WorkerHost {
         `❌ Failed to send warmup message | instance=${instanceName} | to=${toPhone} | error=${error.message}`,
       );
       throw error;
+    }
+  }
+
+  /**
+   * Lê arquivo local de mídia pré-sintetizada (/uploads/temp_warmup/...).
+   * Null se não for caminho local válido ou não existir.
+   */
+  private readLocalMediaBuffer(mediaUrl: string): Buffer | null {
+    try {
+      if (!mediaUrl.startsWith('/uploads/')) return null;
+      const normalized = path.normalize(mediaUrl).replace(/^([/\\])+/, '');
+      if (normalized.includes('..')) return null;
+      const filepath = path.join(process.cwd(), normalized);
+      if (!fs.existsSync(filepath)) return null;
+      const buffer = fs.readFileSync(filepath);
+      return buffer.length > 0 ? buffer : null;
+    } catch {
+      return null;
     }
   }
 

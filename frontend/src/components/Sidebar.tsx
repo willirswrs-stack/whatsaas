@@ -18,6 +18,7 @@ const navItems = [
     { href: '/ai-spinner', label: 'AI Spinner', icon: '/icons/sidebar/ai_spinner.png' },
     { href: '/antiban', label: 'Anti-Ban', icon: '/icons/sidebar/dashboard.png' },
     { href: '/warmup', label: 'Warm-up', icon: '/icons/sidebar/warmup.png' },
+    { href: '/agentes', label: 'Agentes', icon: '/icons/sidebar/warmup.png' },
     { href: '/analytics', label: 'Analytics', icon: '/icons/sidebar/analytics.png' },
     { href: '/configuracoes', label: 'Configurações', icon: '/icons/sidebar/settings.png' },
 ];

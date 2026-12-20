@@ -19,12 +19,38 @@ export interface SpinResult {
   tokensUsed: number;
 }
 
+/** Sessão do agente a registrar na memória só após o 1º envio real. */
+export interface AgentSessionPayload {
+  sessionId: string;
+  profileId: string;
+  contactInstanceId: string;
+  ownerTenantId: string;
+  partnerLabel?: string;
+  turns: Array<{
+    role: 'agent' | 'contact';
+    content: string;
+    type: 'text' | 'audio' | 'image' | 'sticker';
+  }>;
+}
+
 export interface WarmupConversation {
   role: string;
   content: string;
   isAudio: boolean;
   msgType?: 'text' | 'audio' | 'image' | 'sticker';
   mediaUrl?: string;
+  /** Turno gerado pelo agente desta persona (chip-agent). */
+  agentProfileId?: string;
+  /**
+   * Perfis de agente envolvidos na conversa. Presente em TODOS os
+   * turnos de uma conversa do agente (inclusive os genéricos) para
+   * revalidação das travas no momento do envio (fila/live).
+   */
+  agentGuardProfileIds?: string[];
+  /** Primeiros dias de aquecimento do agente: conversa só texto. */
+  agentTextOnly?: boolean;
+  /** Payload p/ registrar memória/log após o envio (turnos do agente). */
+  agentSession?: AgentSessionPayload;
 }
 
 @Injectable()
@@ -259,6 +285,76 @@ export class AiService {
       this.logger.error(`AI Error in Warmup: ${error.message}`);
       return this.getMockConversation(options.messageCount);
     }
+  }
+
+  /**
+   * Generate free-form text with a caller-provided system prompt, using the
+   * same provider configuration (global LLM + tenant keys + fallback chain)
+   * as generateWarmupConversation. Added for the Chip Agent layer
+   * (single-turn generation and rolling conversation summaries).
+   * Does not change any existing method's behavior.
+   */
+  async generateAgentText(
+    tenantId: string,
+    systemPrompt: string,
+    userPrompt: string,
+    options?: { temperature?: number; maxTokens?: number; timeoutMs?: number },
+  ): Promise<string> {
+    if (!tenantId) {
+      // Fail-closed: sem tenant dono não há chave/custo atribuível.
+      throw new Error('generateAgentText sem tenantId (fail-closed)');
+    }
+    const globalSettings = await this.settingsService.getGlobalSettings();
+    const keys = await this.settingsService.getEffectiveLLMKeys(tenantId);
+
+    this.providerFactory.configureForTenant({
+      openaiKey: keys.openaiKey,
+      anthropicKey: keys.anthropicKey,
+      geminiKey: keys.geminiKey,
+      groqKey: keys.groqKey,
+    });
+
+    const providerType = (globalSettings.globalLlmProvider ||
+      'openai') as LLMProviderType;
+
+    // Teto de custo/latência: turno curto não precisa de resposta longa.
+    const maxTokens = Math.min(
+      1000,
+      Math.max(50, options?.maxTokens ?? 400),
+    );
+    const timeoutMs = Math.min(
+      120000,
+      Math.max(5000, options?.timeoutMs ?? 30000),
+    );
+
+    const generation = this.providerFactory.generateWithFallback(
+      providerType,
+      userPrompt,
+      {
+        model: globalSettings.globalLlmModel,
+        temperature: options?.temperature ?? 0.9,
+        maxTokens,
+        systemPrompt,
+      },
+    );
+    // Timeout de espera: a requisição subjacente pode continuar no
+    // provedor (custo residual possível), mas o chamador não trava.
+    const response = await Promise.race([
+      generation,
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () =>
+            reject(
+              new Error(
+                `generateAgentText timeout após ${timeoutMs}ms (tenant ${tenantId})`,
+              ),
+            ),
+          timeoutMs,
+        ),
+      ),
+    ]);
+
+    return response.content || '';
   }
 
   private async getOpenAIClient(tenantId?: string): Promise<OpenAI> {

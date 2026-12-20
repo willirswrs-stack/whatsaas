@@ -36,6 +36,8 @@ export interface GlobalConfig {
   elevenLabsKey?: string;
   customLlmKey?: string;
   customLlmUrl?: string;
+  // Vozes fixas ElevenLabs das personas do chip-agent (lista de voiceIds)
+  chipAgentElevenLabsVoiceIds?: string[];
 }
 
 /** Tenant virtual usado para armazenar configurações globais da plataforma */
@@ -59,6 +61,7 @@ const GLOBAL_DEFAULTS: GlobalConfig = {
     'Você analisa mensagens de WhatsApp e reescreve de forma mais natural e humana, evitando padrões que podem ser detectados como spam. Mantenha o tom e a intenção original.',
   customLlmKey: '',
   customLlmUrl: '',
+  chipAgentElevenLabsVoiceIds: [],
 };
 
 @Injectable()
@@ -258,6 +261,22 @@ export class SettingsService {
       updated.customLlmKey = data.customLlmKey;
     if (data.customLlmUrl !== undefined)
       updated.customLlmUrl = data.customLlmUrl;
+    if (data.chipAgentElevenLabsVoiceIds !== undefined) {
+      updated.chipAgentElevenLabsVoiceIds = Array.isArray(
+        data.chipAgentElevenLabsVoiceIds,
+      )
+        ? data.chipAgentElevenLabsVoiceIds
+            .filter(
+              (v: any) =>
+                typeof v === 'string' && v.trim().length > 0 && v.length <= 100,
+            )
+            .map((v: string) => v.trim())
+            .slice(0, 50)
+        : existing.chipAgentElevenLabsVoiceIds;
+    } else if (existing.chipAgentElevenLabsVoiceIds !== undefined) {
+      updated.chipAgentElevenLabsVoiceIds =
+        existing.chipAgentElevenLabsVoiceIds;
+    }
 
     systemSettings.globalConfig = updated;
     await this.settingsRepo.save(systemSettings);
