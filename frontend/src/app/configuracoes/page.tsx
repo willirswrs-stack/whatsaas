@@ -26,6 +26,9 @@ export default function SettingsPage() {
         elevenLabsKey: '',
     });
     const [billingStatus, setBillingStatus] = useState<any>(null);
+    // Usuário logado (fonte real das abas Conta/Equipe — antes essas abas
+    // exibiam pessoas de exemplo fixas no código).
+    const [currentUser] = useState(() => authService.getStoredUser());
     const [showKeys, setShowKeys] = useState({ openai: false, anthropic: false, gemini: false, groq: false, elevenLabs: false });
 
     const tabs = [
@@ -147,7 +150,7 @@ export default function SettingsPage() {
                             <div className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium mb-2">Nome da Empresa</label>
-                                    <input type="text" className="input w-full" defaultValue="Minha Empresa LTDA" />
+                                    <input type="text" className="input w-full" placeholder="Nome da sua empresa" />
                                 </div>
 
                                 <div>
@@ -253,7 +256,12 @@ export default function SettingsPage() {
 
                                 <div className="flex items-center gap-6 mb-6">
                                     <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[var(--primary)] to-[var(--secondary)] flex items-center justify-center text-2xl font-bold text-white">
-                                        JD
+                                        {(currentUser?.name || currentUser?.email || '?')
+                                            .split(' ')
+                                            .map((part) => part.charAt(0))
+                                            .slice(0, 2)
+                                            .join('')
+                                            .toUpperCase()}
                                     </div>
                                     <div>
                                         <button className="btn btn-secondary text-sm">Alterar Foto</button>
@@ -263,19 +271,24 @@ export default function SettingsPage() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium mb-2">Nome</label>
-                                        <input type="text" className="input w-full" defaultValue="João da Silva" />
+                                        <input type="text" className="input w-full" defaultValue={currentUser?.name || ''} placeholder="Seu nome" />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium mb-2">Email</label>
-                                        <input type="email" className="input w-full" defaultValue="joao@empresa.com" />
+                                        <input type="email" className="input w-full" defaultValue={currentUser?.email || ''} placeholder="seu@email.com" />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium mb-2">Telefone</label>
-                                        <input type="tel" className="input w-full" defaultValue="+55 11 99999-9999" />
+                                        <input type="tel" className="input w-full" placeholder="+55 11 99999-9999" />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium mb-2">Cargo</label>
-                                        <input type="text" className="input w-full" defaultValue="Administrador" />
+                                        <input type="text" className="input w-full" defaultValue={
+                                            currentUser?.role === 'super_admin' ? 'Super Admin'
+                                            : currentUser?.role === 'owner' ? 'Proprietário'
+                                            : currentUser?.role === 'admin' ? 'Admin'
+                                            : currentUser?.role || ''
+                                        } placeholder="Seu cargo" />
                                     </div>
                                 </div>
 
@@ -692,10 +705,21 @@ export default function SettingsPage() {
                             </div>
 
                             <div className="space-y-4">
+                                {currentUser === null && (
+                                    <p className="text-sm text-[var(--text-muted)] text-center py-6">
+                                        Nenhum membro encontrado. Faça login novamente para ver os membros da equipe.
+                                    </p>
+                                )}
                                 {[
-                                    { name: 'João Silva', email: 'joao@empresa.com', role: 'owner', status: 'active' },
-                                    { name: 'Maria Santos', email: 'maria@empresa.com', role: 'admin', status: 'active' },
-                                    { name: 'Pedro Lima', email: 'pedro@empresa.com', role: 'member', status: 'pending' },
+                                    // Único membro que o sistema confirma sem um endpoint
+                                    // de membros do tenant: o próprio usuário logado.
+                                    // (A lista completa da equipe ainda não tem fonte real.)
+                                    ...(currentUser ? [{
+                                        name: currentUser.name || currentUser.email,
+                                        email: currentUser.email,
+                                        role: currentUser.role === 'super_admin' ? 'owner' : currentUser.role,
+                                        status: 'active',
+                                    }] : []),
                                 ].map((member, index) => (
                                     <div key={index} className="flex items-center justify-between p-4 border border-[var(--border-subtle)] rounded-lg">
                                         <div className="flex items-center gap-4">

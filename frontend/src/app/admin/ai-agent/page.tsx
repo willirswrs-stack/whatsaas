@@ -163,7 +163,7 @@ export default function SuperAdminConfigPage() {
                 <div>
                     <div className="flex items-center gap-3 mb-1">
                         <div className="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center text-xl">🛡️</div>
-                        <h1 className="text-2xl font-bold text-white">Configurações Super Admin</h1>
+                        <h1 className="text-2xl font-bold text-[var(--text-primary)]">Configurações Super Admin</h1>
                     </div>
                     <p className="text-[var(--text-muted)] text-sm ml-13">
                         Controles globais da plataforma — visíveis apenas para Super Admins
@@ -191,7 +191,7 @@ export default function SuperAdminConfigPage() {
                         onClick={() => setActiveTab(tab.id)}
                         className={`px-5 py-2.5 rounded-t-lg text-sm font-medium transition-all border-b-2 -mb-px ${activeTab === tab.id
                             ? 'border-indigo-500 text-indigo-300 bg-indigo-500/10'
-                            : 'border-transparent text-[var(--text-muted)] hover:text-white hover:bg-white/5'}`}
+                            : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/5'}`}
                     >
                         {tab.icon} {tab.label}
                     </button>
@@ -205,7 +205,7 @@ export default function SuperAdminConfigPage() {
                         <div className="flex items-center gap-3 mb-2">
                             <span className="text-2xl">🧠</span>
                             <div>
-                                <h2 className="text-lg font-semibold text-white">Modelo de IA Global</h2>
+                                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Modelo de IA Global</h2>
                                 <p className="text-xs text-[var(--text-muted)]">
                                     Este modelo será usado em <strong className="text-orange-300">todas</strong> as funções de IA:
                                     AI Spinner, Fluxos, Agente, Aquecimento e Anti-Ban.
@@ -277,7 +277,7 @@ export default function SuperAdminConfigPage() {
                         <div className="flex items-center gap-3 mb-2">
                             <span className="text-xl">🔑</span>
                             <div>
-                                <h2 className="text-lg font-semibold text-white">Chaves de API</h2>
+                                <h2 className="text-lg font-semibold text-[var(--text-primary)]">Chaves de API</h2>
                                 <p className="text-xs text-[var(--text-muted)]">Chaves compartilhadas por toda a plataforma. Os usuários não têm acesso a estas configurações.</p>
                             </div>
                         </div>
@@ -361,13 +361,13 @@ export default function SuperAdminConfigPage() {
                                     <div className="flex items-center gap-3 mb-4">
                                         <span className="text-2xl">{profile.icon}</span>
                                         <div>
-                                            <h3 className="font-semibold text-white text-sm">{profile.label}</h3>
+                                            <h3 className="font-semibold text-[var(--text-primary)] text-sm">{profile.label}</h3>
                                             <p className="text-[10px] text-[var(--text-muted)]">{profile.desc}</p>
                                         </div>
                                     </div>
                                     <div className="flex justify-between items-center mb-2">
                                         <span className="text-xs text-[var(--text-muted)]">Duração de Aquecimento</span>
-                                        <span className="text-2xl font-black text-white font-mono">{value}<span className="text-sm font-normal text-[var(--text-muted)] ml-1">dias</span></span>
+                                        <span className="text-2xl font-black text-[var(--text-primary)] font-mono">{value}<span className="text-sm font-normal text-[var(--text-muted)] ml-1">dias</span></span>
                                     </div>
                                     <input
                                         type="range"
@@ -416,13 +416,13 @@ export default function SuperAdminConfigPage() {
                         <div key={prompt.key} className="glass-card p-5">
                             <div className="flex items-start justify-between mb-3">
                                 <div>
-                                    <h3 className="font-semibold text-white">{prompt.label}</h3>
+                                    <h3 className="font-semibold text-[var(--text-primary)]">{prompt.label}</h3>
                                     <p className="text-xs text-[var(--text-muted)] mt-0.5">{prompt.desc}</p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setSettings(s => ({ ...s, [prompt.key]: DEFAULT_SETTINGS[prompt.key] }))}
-                                    className="text-xs text-[var(--text-muted)] hover:text-white px-2 py-1 rounded hover:bg-white/5 transition-colors flex-shrink-0"
+                                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2 py-1 rounded hover:bg-white/5 transition-colors flex-shrink-0"
                                 >
                                     ↩ Padrão
                                 </button>

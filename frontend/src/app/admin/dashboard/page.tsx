@@ -154,7 +154,10 @@ export default function AdminDashboard() {
                         <h3 className="font-bold text-lg flex items-center gap-2">
                             <span>🎛️</span> Interruptores de Recursos Globais (Master Killswitches)
                         </h3>
-                        <span className="text-[10px] font-mono text-red-650 dark:text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded">Super User Required</span>
+                        {/* O selo fixo "Super User Required" foi removido: ele era
+                            um texto hardcoded exibido até para o super_admin
+                            logado. O acesso a esta página e aos toggles já é
+                            garantido pelo AdminGuard do backend. */}
                     </div>
                     
                     <div className="space-y-4">

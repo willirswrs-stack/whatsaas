@@ -9,8 +9,8 @@ import {
     BarChart, Bar, Cell, PieChart, Pie
 } from 'recharts';
 import { 
-    Activity, Send, CheckCircle, Database, AlertTriangle, 
-    TrendingUp, Zap, Clock, Shield, BarChart3, Users
+    Activity, Send, CheckCircle, Database,
+    Zap, Clock, Shield, BarChart3, Users
 } from 'lucide-react';
 
 export default function AnalyticsPage() {
@@ -69,6 +69,14 @@ export default function AnalyticsPage() {
         name: `${h.hour}h`,
         vol: h.count
     })) || [];
+
+    // Taxa Anti-Ban real: média ponderada do successRate das stacks.
+    // Sem mensagens processadas, não há taxa — a UI mostra "Sem dados"
+    // em vez de um percentual inventado.
+    const stackTotalMessages = safeData.stackPerformance?.reduce((sum, s) => sum + s.totalMessages, 0) || 0;
+    const antiBanRate = stackTotalMessages > 0
+        ? safeData.stackPerformance.reduce((sum, s) => sum + (s.successRate * s.totalMessages), 0) / stackTotalMessages
+        : null;
 
     // Animation variants
     const containerVariants = {
@@ -144,10 +152,6 @@ export default function AnalyticsPage() {
                         </div>
                         <div className="flex items-end justify-between">
                             <span className="stat-value">{safeData.overview.totalMessagesSent24h.toLocaleString()}</span>
-                            <div className="flex items-center text-green-400 text-xs font-medium bg-green-400/10 px-2 py-1 rounded-md">
-                                <TrendingUp size={12} className="mr-1" />
-                                +12%
-                            </div>
                         </div>
                     </motion.div>
 
@@ -178,7 +182,7 @@ export default function AnalyticsPage() {
                         </div>
                         <div className="flex items-end justify-between">
                             <span className="stat-value">{safeData.overview.activeInstances}</span>
-                            <span className="text-[var(--text-muted)] text-[10px] font-medium">Capacidade: 95%</span>
+                            <span className="text-[var(--text-muted)] text-[10px] font-medium">{safeData.overview.activeCampaigns} campanhas ativas</span>
                         </div>
                     </motion.div>
 
@@ -283,58 +287,43 @@ export default function AnalyticsPage() {
                             <div>
                                 <div className="flex justify-between text-sm mb-2">
                                     <span className="text-[var(--text-secondary)]">Disponibilidade</span>
-                                    <span className="text-white font-bold">99.9%</span>
+                                    <span className="text-[var(--text-muted)] font-bold">Sem dados</span>
                                 </div>
-                                <div className="w-full h-2 bg-[var(--bg-tertiary)] rounded-full overflow-hidden">
-                                    <motion.div 
-                                        initial={{ width: 0 }}
-                                        animate={{ width: '99.9%' }}
-                                        transition={{ duration: 1, delay: 0.5 }}
-                                        className="h-full bg-green-500 shadow-[0_0_10px_rgba(34,197,150,0.4)]"
-                                    ></motion.div>
-                                </div>
+                                <p className="text-[10px] text-[var(--text-muted)]">
+                                    Sem fonte de uptime conectada — nenhum número é exibido.
+                                </p>
                             </div>
 
                             <div>
                                 <div className="flex justify-between text-sm mb-2">
                                     <span className="text-[var(--text-secondary)]">Taxa Anti-Ban</span>
-                                    <span className="text-white font-bold">94.2%</span>
+                                    <span className="text-white font-bold">
+                                        {antiBanRate !== null ? `${antiBanRate.toFixed(1)}%` : 'Sem dados'}
+                                    </span>
                                 </div>
                                 <div className="w-full h-2 bg-[var(--bg-tertiary)] rounded-full overflow-hidden">
-                                    <motion.div 
+                                    <motion.div
                                         initial={{ width: 0 }}
-                                        animate={{ width: '94.2%' }}
+                                        animate={{ width: `${antiBanRate ?? 0}%` }}
                                         transition={{ duration: 1, delay: 0.6 }}
                                         className="h-full bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.4)]"
                                     ></motion.div>
                                 </div>
+                                {antiBanRate === null && (
+                                    <p className="text-[10px] text-[var(--text-muted)] mt-2">
+                                        Nenhuma mensagem processada ainda — a taxa aparece quando houver tráfego.
+                                    </p>
+                                )}
                             </div>
 
                             <div>
                                 <div className="flex justify-between text-sm mb-2">
                                     <span className="text-[var(--text-secondary)]">Uso da API Meta</span>
-                                    <span className="text-white font-bold">12k / 50k</span>
+                                    <span className="text-[var(--text-muted)] font-bold">Sem dados</span>
                                 </div>
-                                <div className="w-full h-2 bg-[var(--bg-tertiary)] rounded-full overflow-hidden">
-                                    <motion.div 
-                                        initial={{ width: 0 }}
-                                        animate={{ width: '24%' }}
-                                        transition={{ duration: 1, delay: 0.7 }}
-                                        className="h-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.4)]"
-                                    ></motion.div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="mt-10 p-4 rounded-xl bg-orange-500/10 border border-orange-500/20">
-                            <div className="flex items-start gap-3">
-                                <AlertTriangle className="text-orange-400 w-5 h-5 flex-shrink-0" />
-                                <div>
-                                    <span className="block text-xs font-bold text-orange-400 uppercase mb-1">Ação Recomendada</span>
-                                    <p className="text-[10px] text-orange-200/70 leading-relaxed">
-                                        Detectamos aumento no delay médio da stack Evolution. Considere rotacionar chips em cooldown.
-                                    </p>
-                                </div>
+                                <p className="text-[10px] text-[var(--text-muted)]">
+                                    Sem conta Meta conectada medindo consumo — nenhum número é exibido.
+                                </p>
                             </div>
                         </div>
                     </motion.div>

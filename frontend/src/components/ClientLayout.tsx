@@ -11,7 +11,11 @@ import { Toaster } from 'react-hot-toast';
 
 import { OnboardingAssistant } from './onboarding/OnboardingAssistant';
 import { SupportWidget } from './SupportWidget';
-import { AutoHealingAgent } from './AutoHealingAgent';
+// AutoHealingAgent removido (tour P0-6): era o popup do agente de
+// auto-cura do backend (socket /auto-healing) que abria sozinho sobre
+// qualquer tela o cartão "Preciso da sua permissão / Aprovar Patch",
+// cobrindo conteúdo e menu. O gateway continua existindo no backend,
+// mas o frontend não escuta mais nem exibe o aviso automaticamente.
 
 // Rotas públicas que não precisam de autenticação
 const publicRoutes = ['/login', '/landing'];
@@ -44,7 +48,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
                             <main className="main-content">{children}</main>
                             <OnboardingAssistant />
                             {!isAdminRoute && <SupportWidget />}
-                            <AutoHealingAgent />
                         </ProtectedRoute>
                     )}
                 </LlmProvider>

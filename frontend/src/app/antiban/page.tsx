@@ -55,9 +55,11 @@ export default function AntiBanDashboard() {
     };
 
     const totalMessages = safeData.stackPerformance.reduce((sum, s) => sum + s.totalMessages, 0);
+    // Sem mensagens processadas NÃO existe taxa de sucesso: antes o
+    // fallback era 100.0, exibindo "Performance 100%" com 0 chips.
     const avgSuccessRate = totalMessages > 0
         ? (safeData.stackPerformance.reduce((sum, s) => sum + (s.successRate * s.totalMessages), 0) / totalMessages)
-        : 100.0;
+        : null;
     const avgLatency = totalMessages > 0
         ? (safeData.stackPerformance.reduce((sum, s) => sum + (s.averageLatencyMs * s.totalMessages), 0) / totalMessages / 1000)
         : 0.0;
@@ -115,8 +117,8 @@ export default function AntiBanDashboard() {
                     />
                     <StatCard
                         label="Performance do Stack"
-                        value={`${avgSuccessRate.toFixed(1)}%`}
-                        subtext={totalMessages > 0 ? `Latência média: ${avgLatency.toFixed(1)}s` : 'Sem dados de latência'}
+                        value={avgSuccessRate !== null ? `${avgSuccessRate.toFixed(1)}%` : 'Sem dados'}
+                        subtext={totalMessages > 0 ? `Latência média: ${avgLatency.toFixed(1)}s` : 'Nenhuma mensagem processada ainda'}
                         color="text-indigo-500"
                     />
                 </div>

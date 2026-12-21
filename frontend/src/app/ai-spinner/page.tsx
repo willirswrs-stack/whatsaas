@@ -1,18 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { Header } from '@/components/Header';
 import { useLlm } from '@/contexts/LlmContext';
 import { useSuperAdmin } from '@/hooks/useSuperAdmin';
-
-const sampleVariations = [
-    "Olá {{nome}}! 🎉 Temos uma oferta especial pra você! Aproveite 30% OFF em toda loja. Não perca!",
-    "E aí {{nome}}! 🔥 Oferta imperdível te esperando: 30% de desconto em tudo! Corra e garanta!",
-    "{{nome}}, boas notícias! ✨ Desconto exclusivo de 30% disponível agora. Aproveite enquanto dura!",
-    "Oi {{nome}}! 💫 Promoção relâmpago: 30% OFF em todos os produtos. É por tempo limitado!",
-    "Hey {{nome}}! 🚀 Você ganhou 30% de desconto especial. Aproveite essa oportunidade única!",
-    "{{nome}}, tudo bem? 🎁 Preparamos 30% de desconto só pra você! Confira agora mesmo!",
-];
+import api from '@/lib/api';
 
 export default function AISpinnerPage() {
     const { llmConfig, isLoading: llmLoading, providerLabel, modelLabel } = useLlm();
@@ -23,10 +16,40 @@ export default function AISpinnerPage() {
     const [variations, setVariations] = useState(6);
     const [creativity, setCreativity] = useState(0.7);
     const [isGenerating, setIsGenerating] = useState(false);
+    // Resultados REAIS da última chamada a POST /ai/spin. Antes a página
+    // exibia variações de exemplo fixas e contadores inventados
+    // (2.450 variações, 48 templates, 125K tokens, ~94%).
+    const [results, setResults] = useState<string[]>([]);
+    const [tokensUsed, setTokensUsed] = useState<number | null>(null);
 
-    const handleGenerate = () => {
+    const handleGenerate = async () => {
+        if (!originalMessage.trim()) {
+            toast.error('Digite a mensagem original antes de gerar.');
+            return;
+        }
         setIsGenerating(true);
-        setTimeout(() => setIsGenerating(false), 2000);
+        try {
+            const res = await api.post('/ai/spin', {
+                originalText: originalMessage,
+                count: variations,
+                creativity,
+            });
+            setResults(Array.isArray(res.data?.variations) ? res.data.variations : []);
+            setTokensUsed(typeof res.data?.tokensUsed === 'number' ? res.data.tokensUsed : null);
+        } catch (err: any) {
+            toast.error(err?.response?.data?.message || 'Erro ao gerar variações. Tente novamente.');
+        } finally {
+            setIsGenerating(false);
+        }
+    };
+
+    const copyText = async (text: string) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            toast.success('Variação copiada!');
+        } catch {
+            toast.error('Não foi possível copiar.');
+        }
     };
 
     return (
@@ -40,26 +63,6 @@ export default function AISpinnerPage() {
                         <h1 className="page-title">AI Spinner</h1>
                         <p className="text-sm text-[var(--text-muted)]">Gere variações semânticas para evitar detecção de spam</p>
                     </div>
-                </div>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-                <div className="stat-card">
-                    <span className="stat-label">Variações Geradas</span>
-                    <span className="stat-value">2.450</span>
-                </div>
-                <div className="stat-card">
-                    <span className="stat-label">Templates Processados</span>
-                    <span className="stat-value">48</span>
-                </div>
-                <div className="stat-card">
-                    <span className="stat-label">Tokens Usados</span>
-                    <span className="stat-value">125K</span>
-                </div>
-                <div className="stat-card">
-                    <span className="stat-label">Economia de Ban</span>
-                    <span className="stat-value text-[var(--accent-success)]">~94%</span>
                 </div>
             </div>
 
@@ -196,11 +199,25 @@ export default function AISpinnerPage() {
                         <h3 className="text-lg font-semibold text-[var(--text-primary)]">
                             Variações Geradas
                         </h3>
-                        <span className="text-sm text-[var(--text-muted)]">{sampleVariations.length} variações</span>
+                        <span className="text-sm text-[var(--text-muted)]">
+                            {results.length > 0
+                                ? `${results.length} variações${tokensUsed !== null ? ` • ${tokensUsed} tokens` : ''}`
+                                : 'Nenhuma variação gerada'}
+                        </span>
                     </div>
 
+                    {results.length === 0 && (
+                        <div className="text-center py-12 text-[var(--text-muted)]">
+                            <p className="font-medium text-[var(--text-secondary)]">Nenhuma variação gerada ainda.</p>
+                            <p className="text-sm mt-2">
+                                Escreva a mensagem original e clique em &quot;Gerar Variações&quot; — o resultado
+                                vem da IA configurada na sua conta, em tempo real.
+                            </p>
+                        </div>
+                    )}
+
                     <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
-                        {sampleVariations.map((variation, index) => (
+                        {results.map((variation, index) => (
                             <div
                                 key={index}
                                 className="p-4 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--border-color)] hover:border-[var(--accent-primary)] transition-colors group"
@@ -213,7 +230,7 @@ export default function AISpinnerPage() {
                                         <p className="text-sm text-[var(--text-primary)]">{variation}</p>
                                     </div>
                                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button className="p-2 rounded-lg hover:bg-[var(--bg-glass)] text-[var(--text-muted)]" title="Copiar">
+                                        <button onClick={() => copyText(variation)} className="p-2 rounded-lg hover:bg-[var(--bg-glass)] text-[var(--text-muted)]" title="Copiar">
                                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                                 <rect x="9" y="9" width="13" height="13" rx="2" />
                                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -231,7 +248,7 @@ export default function AISpinnerPage() {
                     </div>
 
                     <div className="mt-4 pt-4 border-t border-[var(--border-color)] flex items-center justify-between">
-                        <button className="btn btn-ghost text-sm">
+                        <button className="btn btn-ghost text-sm" onClick={() => results.length > 0 && copyText(results.join('\n\n'))} disabled={results.length === 0}>
                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                 <rect x="9" y="9" width="13" height="13" rx="2" />
                                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />

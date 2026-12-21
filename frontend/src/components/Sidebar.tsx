@@ -114,7 +114,7 @@ export function Sidebar() {
                             <span className="text-sm font-medium">APIs e Integrações</span>
                         </Link>
                         <a
-                            href={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api/v1', '')}/admin/queues` || 'http://localhost:3333/admin/queues'}
+                            href={process.env.NEXT_PUBLIC_API_URL ? `${process.env.NEXT_PUBLIC_API_URL}/queues` : 'http://localhost:3333/api/v1/queues'}
                             target="_blank"
                             rel="noreferrer"
                             className="nav-item flex items-center gap-3 transition-colors group"
