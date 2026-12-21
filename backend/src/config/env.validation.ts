@@ -43,4 +43,30 @@ export const envValidationSchema = Joi.object({
   BULL_BOARD_USERNAME: Joi.string().optional(),
   BULL_BOARD_PASSWORD: Joi.string().min(8).optional(),
   EVOLUTION_WEBHOOK_SECRET: Joi.string().min(16).optional(),
+
+  // Criptografia (P2-1) — obrigatoria em producao; o CryptoService tambem
+  // falha na construcao sem ela, em qualquer ambiente (sem chave efemera).
+  ENCRYPTION_KEY: Joi.string()
+    .min(16)
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.required(),
+      otherwise: Joi.optional(),
+    }),
+  ENCRYPTION_SALT: Joi.string().optional(),
+
+  // Meta / WhatsApp oficial (P1-3, P1-7) — sem fallback no codigo: os
+  // fluxos de webhook FALHAM (fail closed) sem estas variaveis.
+  META_VERIFY_TOKEN: Joi.string().min(8).optional(),
+  META_APP_SECRET: Joi.string().min(8).optional(),
+
+  // Uploads (P1-2) — assinatura das URLs de midia.
+  UPLOADS_BASE_URL: Joi.string().uri().optional(),
+  UPLOADS_SIGNING_SECRET: Joi.string().min(16).optional(),
+  UPLOADS_URL_TTL_SECONDS: Joi.number().positive().optional(),
+
+  // Swagger (P1-1)
+  ENABLE_SWAGGER: Joi.string().valid('true', 'false').optional(),
+  SWAGGER_USER: Joi.string().optional(),
+  SWAGGER_PASSWORD: Joi.string().optional(),
 });

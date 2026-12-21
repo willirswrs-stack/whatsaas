@@ -1,32 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { instancesService, Instance, ChipDetail } from '@/lib/instances';
 import { ChipDetailsModal } from './components/ChipDetailsModal';
+import { EmptyState } from '@/components/EmptyState';
+import { PageLoading } from '@/components/PageLoading';
+import { useChips, CHIP_LENS_SUBTITLES } from '@/hooks/useChips';
 
 export default function FarmDashboard() {
     const { user } = useAuth();
-    const [instances, setInstances] = useState<Instance[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    // Fonte unica de chips (tour P1-8): os mesmos chips do Painel e do Warm-up
+    const { chips: instances, isLoading, reload: loadData } = useChips();
     const [selectedInstance, setSelectedInstance] = useState<Instance | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
-
-    useEffect(() => {
-        loadData();
-    }, []);
-
-    const loadData = async () => {
-        setIsLoading(true);
-        try {
-            const data = await instancesService.list();
-            setInstances(data);
-        } catch (error) {
-            console.error('Failed to load farm instances:', error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
 
     const handleSaveChipDetails = async (instanceId: string, details: Partial<ChipDetail>) => {
         try {
@@ -67,9 +54,10 @@ export default function FarmDashboard() {
     };
 
     if (isLoading) {
+        // Skeleton no lugar da area em branco (tour P1-12)
         return (
-            <div className="flex items-center justify-center h-full">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--primary)]"></div>
+            <div className="p-8 max-w-7xl mx-auto w-full">
+                <PageLoading rows={6} label="Carregando o estoque de chips..." />
             </div>
         );
     }
@@ -82,14 +70,16 @@ export default function FarmDashboard() {
                         Farm de Chips (Estoque)
                     </h1>
                     <p className="text-[var(--text-secondary)] mt-2">
-                        Gerencie seu inventário físico e digital de chips para maturação.
+                        Gerencie seu inventário físico e digital de chips para maturação. {CHIP_LENS_SUBTITLES.farm}.
                     </p>
                 </div>
             </div>
 
             <div className="glass-card overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    {/* min-w: sem ela a tabela espremia e cortava a ultima
+                        coluna ("AÇ...") em vez de rolar (tour P2-14) */}
+                    <table className="w-full min-w-[1080px] text-left border-collapse">
                         <thead>
                             <tr className="border-b border-[var(--border-color)] text-[var(--text-muted)] text-sm uppercase tracking-wider">
                                 <th className="p-4 font-semibold">Número</th>
@@ -201,8 +191,14 @@ export default function FarmDashboard() {
                             
                             {instances.length === 0 && (
                                 <tr>
-                                    <td colSpan={9} className="p-8 text-center text-[var(--text-muted)]">
-                                        Nenhuma instância encontrada. Crie um chip primeiro no Painel de Chips.
+                                    <td colSpan={9} className="p-4">
+                                        <EmptyState
+                                            icon="🌱"
+                                            title="Estoque vazio"
+                                            description="Nenhum chip por aqui ainda. Os chips nascem no Painel de Chips — conecte um número lá e ele aparece neste estoque automaticamente."
+                                            actionLabel="Ir para o Painel de Chips"
+                                            actionHref="/chips"
+                                        />
                                     </td>
                                 </tr>
                             )}

@@ -21,6 +21,12 @@ export default function AdminApisPage() {
         webhookUrl: ''
     });
     const [swaggerUrl, setSwaggerUrl] = useState('');
+    // Ultima verificacao (tour P2-16): quando esta tela consultou o backend
+    // pela ultima vez — exibido nos status das integracoes.
+    const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+    const [isTesting, setIsTesting] = useState(false);
+    const [testFeedback, setTestFeedback] = useState('');
+    const [copiedWebhook, setCopiedWebhook] = useState(false);
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -47,10 +53,38 @@ export default function AdminApisPage() {
                 elevenlabsKey: data.elevenlabsKey || '',
                 webhookUrl: data.webhookUrl || ''
             });
+            setLastCheckedAt(new Date());
         } catch (err) {
             console.error('Falha ao carregar configurações de API', err);
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    // Testar Conexao (tour P1-11): a chamada vai pro BACKEND (que fala com a
+    // Evolution) — nunca do navegador direto pra Evolution (era o erro de
+    // CORS). Aqui a verificacao e: o backend responde e devolve as configs.
+    const handleTestConnection = async () => {
+        setIsTesting(true);
+        setTestFeedback('');
+        try {
+            await api.get('/admin/apis');
+            setLastCheckedAt(new Date());
+            setTestFeedback('✅ Backend alcançável — configurações recarregadas agora.');
+        } catch (err) {
+            setTestFeedback('❌ Não foi possível falar com o backend. Verifique se ele está no ar.');
+        } finally {
+            setIsTesting(false);
+        }
+    };
+
+    const copyWebhookUrl = async () => {
+        try {
+            await navigator.clipboard.writeText(settings.webhookUrl);
+            setCopiedWebhook(true);
+            setTimeout(() => setCopiedWebhook(false), 2000);
+        } catch {
+            /* clipboard indisponivel */
         }
     };
 
@@ -83,6 +117,23 @@ export default function AdminApisPage() {
                         <span className="text-purple-400">🔌</span> APIs e Integrações Globais
                     </h1>
                     <p className="text-sm text-[var(--text-muted)]">Configure chaves e endpoints utilizados por todos os clientes do sistema.</p>
+                    {/* Ultima verificacao (tour P2-16) */}
+                    <p className="text-xs text-[var(--text-muted)] mt-1 flex items-center gap-3">
+                        <span>
+                            Última verificação:{' '}
+                            {lastCheckedAt
+                                ? lastCheckedAt.toLocaleString('pt-BR')
+                                : 'ainda não verificado'}
+                        </span>
+                        <button
+                            onClick={handleTestConnection}
+                            disabled={isTesting}
+                            className="underline hover:text-[var(--text-primary)] disabled:opacity-50"
+                        >
+                            {isTesting ? 'Testando...' : 'Testar conexão'}
+                        </button>
+                        {testFeedback && <span>{testFeedback}</span>}
+                    </p>
                 </div>
                 <button
                     onClick={handleSave}
@@ -126,13 +177,23 @@ export default function AdminApisPage() {
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">URL Base de Webhooks (Este Servidor)</label>
-                                <input
-                                    type="text"
-                                    value={settings.webhookUrl}
-                                    onChange={(e) => setSettings({...settings, webhookUrl: e.target.value})}
-                                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-3 text-sm focus:border-primary outline-none transition-colors font-mono"
-                                    placeholder="http://seu-dominio.com/api/v1/evolution/webhook"
-                                />
+                                <div className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        value={settings.webhookUrl}
+                                        onChange={(e) => setSettings({...settings, webhookUrl: e.target.value})}
+                                        className="flex-1 bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] rounded-lg p-3 text-sm focus:border-primary outline-none transition-colors font-mono"
+                                        placeholder="https://seu-dominio.com/api/v1/webhooks/evolution"
+                                    />
+                                    {/* Botao de copiar (tour P1-11) */}
+                                    <button
+                                        type="button"
+                                        onClick={copyWebhookUrl}
+                                        className="px-3 rounded-lg border border-[var(--border-color)] text-sm hover:bg-[var(--bg-secondary)] transition-colors"
+                                    >
+                                        {copiedWebhook ? '✅ Copiado!' : 'Copiar'}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -14,6 +14,7 @@ const navItems = [
     { href: '/templates', label: 'Templates', icon: '/icons/sidebar/templates.png' },
     { href: '/templates-meta', label: 'Templates Meta', icon: '/icons/sidebar/templates_meta.png' },
     { href: '/contatos', label: 'Contatos', icon: '/icons/sidebar/contacts.png' },
+    { href: '/inbox', label: 'Inbox (Conversas)', icon: '/icons/sidebar/contacts.png' },
     { href: '/proxies', label: 'Proxies', icon: '/icons/sidebar/proxies.png' },
     { href: '/ai-spinner', label: 'AI Spinner', icon: '/icons/sidebar/ai_spinner.png' },
     { href: '/antiban', label: 'Anti-Ban', icon: '/icons/sidebar/dashboard.png' },
@@ -39,15 +40,23 @@ export function Sidebar() {
                     <img
                         src="/logo.png"
                         alt="WhatSaas"
-                        className="w-full h-full object-contain drop-shadow-[0_0_10px_rgba(16,185,129,0.4)] group-hover:drop-shadow-[0_0_15px_rgba(16,185,129,0.6)] transition-all duration-300 hover:scale-[1.6]"
-                        style={{ transform: 'scale(1.5)' }}
+                        // Tour P2-14: o logo tinha scale(1.5) forcado + hover
+                        // scale(1.6) dentro de uma area com overflow hidden —
+                        // vivia cortado/distorcido. Agora cabe na area da marca.
+                        className="max-h-16 w-auto max-w-[85%] object-contain drop-shadow-[0_0_10px_rgba(16,185,129,0.4)] group-hover:drop-shadow-[0_0_15px_rgba(16,185,129,0.6)] transition-all duration-300"
                     />
                 </Link>
             </div>
 
             <nav className="sidebar-nav flex-1 overflow-y-auto py-4 space-y-1 px-3">
                 {navItems.map((item) => {
-                    const isActive = pathname === item.href;
+                    // Item ativo (tour P2-15): corresponde tambem as sub-rotas
+                    // (ex.: /flows/123 destaca Fluxos); a raiz '/' e exata.
+                    const isActive =
+                        item.href === '/'
+                            ? pathname === '/'
+                            : pathname === item.href ||
+                              pathname.startsWith(item.href + '/');
 
                     return (
                         <Link
@@ -76,7 +85,9 @@ export function Sidebar() {
                             className={`nav-item ${pathname === '/admin/dashboard' ? 'active' : ''} flex items-center gap-3 transition-colors group`}
                         >
                             <span className="text-[var(--text-muted)] group-hover:text-[var(--primary)] transition-colors">📊</span>
-                            <span className="font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors">Dashboard</span>
+                            {/* Tour P1-9: nao e "Dashboard" — esse nome e da tela
+                                inicial do tenant. Esta e a visao global da plataforma. */}
+                            <span className="font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors">Visão Global</span>
                         </Link>
                         
                         <Link

@@ -79,6 +79,32 @@ describe('ProxiesService', () => {
     });
   });
 
+  describe('assignProxy', () => {
+    it('should throw NotFoundException (404) if proxy not found for the tenant', async () => {
+      // Arrange
+      proxyRepo.findOne!.mockResolvedValue(null);
+
+      // Act & Assert — antes lancava Error generico (500); padronizado com deleteProxy
+      await expect(
+        service.assignProxy('tenant-123', 'non-existent', 'instance-1'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should assign the instance and save when the proxy exists', async () => {
+      // Arrange
+      const proxy: any = { id: 'proxy-123', tenantId: 'tenant-123', assignedInstanceId: null };
+      proxyRepo.findOne!.mockResolvedValue(proxy);
+      proxyRepo.save!.mockImplementation(async (p: any) => p);
+
+      // Act
+      const result = await service.assignProxy('tenant-123', 'proxy-123', 'instance-9');
+
+      // Assert
+      expect(result.assignedInstanceId).toBe('instance-9');
+      expect(proxyRepo.save).toHaveBeenCalledWith(proxy);
+    });
+  });
+
   describe('deleteProxy', () => {
     it('should delete proxy if found', async () => {
       // Arrange

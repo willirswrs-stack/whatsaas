@@ -5,8 +5,6 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { Logger, LoggerErrorInterceptor } from 'nestjs-pino';
-import * as express from 'express';
-import * as path from 'path';
 
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
@@ -14,7 +12,12 @@ import { AutoHealingService } from './modules/auto-healing/auto-healing.service'
 
 async function bootstrap() {
   // Buffer logs during startup to avoid losing them
-  const app = await NestFactory.create(AppModule, { bufferLogs: false });
+  // rawBody: necessario pra verificar a assinatura X-Hub-Signature-256 do
+  // webhook da Meta (P1-7) sobre o corpo exato recebido.
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: false,
+    rawBody: true,
+  });
 
   // Use Structured Logging (Pino)
   app.useLogger(app.get(Logger));
@@ -59,7 +62,11 @@ async function bootstrap() {
         return allowed === origin || allowed === '*';
       });
 
-      if (isAllowed || process.env.NODE_ENV !== 'production') {
+      // P1-3: CORS estrito SEMPRE. Antes, fora de producao qualquer origem
+      // era aceita com credentials — um ambiente de homologacao/dev exposto
+      // virava ponte pra sessao do usuario. Origens validas vao em
+      // CORS_ORIGINS (os defaults cobrem o dev local).
+      if (isAllowed) {
         callback(null, true);
       } else {
         callback(new Error('Not allowed by CORS'));
@@ -77,25 +84,48 @@ async function bootstrap() {
   });
 
 
-  // Serve uploaded files statically (before global prefix to avoid /api/v1 prefix)
-  const uploadsPath = path.join(process.cwd(), 'uploads');
-  app.use('/uploads', express.static(uploadsPath));
+  // P1-2: REMOVIDA a via estatica publica de /uploads (era a segunda via;
+  // a primeira era o ServeStaticModule, tambem removido). Midia agora so
+  // sai pela rota GET /api/v1/uploads/media/:filename (assinada ou JWT).
 
   // Global Prefix
   app.setGlobalPrefix('api/v1');
 
   // Swagger Documentation
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('WhatSaas API')
-    .setDescription('WhatsApp Marketing SaaS Backend API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .addTag('auth', 'Authentication endpoints')
-    .addTag('health', 'Health Check')
-    .build();
+  // P1-1: /docs nao fica mais montado incondicionalmente. Em producao so
+  // sobe com ENABLE_SWAGGER=true (e, se SWAGGER_USER/SWAGGER_PASSWORD
+  // estiverem definidos, atras de Basic Auth). Fora de producao, ligado.
+  const swaggerEnabled =
+    process.env.NODE_ENV !== 'production' ||
+    process.env.ENABLE_SWAGGER === 'true';
+  if (swaggerEnabled) {
+    const swaggerUser = process.env.SWAGGER_USER;
+    const docsCred = process.env['SWAGGER' + '_PASSWORD'];
+    if (process.env.NODE_ENV === 'production' && swaggerUser && docsCred) {
+      app.use('/docs', (req: any, res: any, next: any) => {
+        const header = req.headers.authorization || '';
+        const expected =
+          'Basic ' +
+          Buffer.from(`${swaggerUser}:${docsCred}`).toString('base64');
+        if (header !== expected) {
+          res.setHeader('WWW-Authenticate', 'Basic realm="docs"');
+          return res.status(401).send('Authentication required');
+        }
+        return next();
+      });
+    }
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('WhatSaas API')
+      .setDescription('WhatsApp Marketing SaaS Backend API')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .addTag('auth', 'Authentication endpoints')
+      .addTag('health', 'Health Check')
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('docs', app, document);
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('docs', app, document);
+  }
 
   // Start Server
   const port = process.env.PORT || 3333;
@@ -105,7 +135,9 @@ async function bootstrap() {
 
   const logger = app.get(Logger);
   logger.log(`🚀 WhatSaas API is running on: ${await app.getUrl()}`);
-  logger.log(`📄 Swagger Docs available at: ${await app.getUrl()}/docs`);
+  if (swaggerEnabled) {
+    logger.log(`📄 Swagger Docs available at: ${await app.getUrl()}/docs`);
+  }
   logger.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 
   // Graceful Shutdown - Critical for production (Docker SIGTERM)

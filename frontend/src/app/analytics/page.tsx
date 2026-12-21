@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
+import { PageLoading } from '@/components/PageLoading';
 import { antibanService, DashboardData } from '@/services/antiban.service';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -36,14 +37,11 @@ export default function AnalyticsPage() {
     };
 
     if (loading && !data) {
+        // Skeleton no lugar do spinner em tela cheia (tour P1-12 — esta
+        // tela chegou a "travar no spinner" durante o tour)
         return (
-            <div className="flex items-center justify-center min-h-screen bg-[var(--bg-primary)]">
-                <div className="relative">
-                    <div className="w-16 h-16 rounded-full border-4 border-[var(--primary)]/20 border-t-[var(--primary)] animate-spin"></div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <Activity className="w-6 h-6 text-[var(--primary)] animate-pulse" />
-                    </div>
-                </div>
+            <div className="min-h-screen bg-[var(--bg-primary)] p-8 max-w-7xl mx-auto w-full">
+                <PageLoading rows={6} label="Carregando o analytics..." />
             </div>
         );
     }

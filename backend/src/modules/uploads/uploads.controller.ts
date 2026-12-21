@@ -1,9 +1,16 @@
 import {
   Controller,
   Post,
+  Get,
+  Param,
+  Query,
+  Req,
+  Res,
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -14,6 +21,8 @@ import {
   ApiBody,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { JwtService } from '@nestjs/jwt';
+import type { Request, Response } from 'express';
 import { UploadsService } from './uploads.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -22,7 +31,63 @@ import { CurrentTenant } from '../auth/decorators/current-tenant.decorator';
 @ApiTags('Uploads')
 @Controller('uploads')
 export class UploadsController {
-  constructor(private readonly uploadsService: UploadsService) {}
+  constructor(
+    private readonly uploadsService: UploadsService,
+    private readonly jwtService: JwtService,
+  ) {}
+
+  /**
+   * P1-2: download de midia. Substitui as duas vias estaticas publicas
+   * removidas (express.static + ServeStaticModule). Aceita:
+   *  (a) URL assinada valida (?exp=&sig=, gerada no upload), ou
+   *  (b) Bearer JWT do tenant dono do arquivo (nome = <tenantId>_<uuid>)
+   *      ou de um super_admin.
+   */
+  @Get('media/:filename')
+  @ApiOperation({ summary: 'Download uploaded media (signed URL or JWT)' })
+  async getMedia(
+    @Param('filename') filename: string,
+    @Query('exp') exp: string | undefined,
+    @Query('sig') sig: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const signed = this.uploadsService.isSignedMediaUrlValid(
+      filename,
+      exp,
+      sig,
+    );
+
+    if (!signed) {
+      const auth = req.headers.authorization;
+      if (!auth?.startsWith('Bearer ')) {
+        throw new UnauthorizedException(
+          'Assinatura inválida ou ausente para esta mídia',
+        );
+      }
+      let payload: any;
+      try {
+        payload = this.jwtService.verify(auth.slice('Bearer '.length));
+      } catch {
+        throw new UnauthorizedException('Token inválido');
+      }
+      if (payload.type === 'refresh') {
+        throw new UnauthorizedException('Refresh token não baixa mídia');
+      }
+      const isOwner = filename.startsWith(`${payload.tenantId}_`);
+      if (!isOwner && payload.role !== 'super_admin') {
+        throw new UnauthorizedException(
+          'Mídia pertence a outra conta',
+        );
+      }
+    }
+
+    const filePath = this.uploadsService.resolveUploadPath(filename);
+    if (!filePath) {
+      throw new NotFoundException('Arquivo não encontrado');
+    }
+    return res.sendFile(filePath);
+  }
 
   @Post('media')
   @UseGuards(JwtAuthGuard, TenantGuard)

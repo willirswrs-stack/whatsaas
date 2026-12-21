@@ -8,8 +8,6 @@ import { TenantThrottlerGuard } from './common/guards/tenant-throttler.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { v4 as uuidv4 } from 'uuid';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -77,11 +75,10 @@ import { ChipAgentModule } from './modules/chip-agent/chip-agent.module';
       }),
     }),
 
-    // Serve Static Files (Uploads)
-    ServeStaticModule.forRoot({
-      rootPath: join(process.cwd(), 'uploads'),
-      serveRoot: '/uploads',
-    }),
+    // P1-2: ServeStaticModule de /uploads REMOVIDO — era uma das duas vias
+    // publicas de midia (a outra era o express.static do main.ts, tambem
+    // removido). Midia agora so pela rota assinada/autenticada do
+    // UploadsModule (GET /api/v1/uploads/media/:filename).
 
     // Database (PostgreSQL)
     TypeOrmModule.forRootAsync({

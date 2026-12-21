@@ -26,6 +26,29 @@ export default function SettingsPage() {
         elevenLabsKey: '',
     });
     const [billingStatus, setBillingStatus] = useState<any>(null);
+    // Preferencias de notificacao (tour P2-16): antes eram toggles soltos
+    // sem persistencia nenhuma. Agora vivem em extraSettings.notifications
+    // do tenant (PUT /settings) e salvam com confirmacao visual.
+    const NOTIFICATION_DEFAULTS = {
+        emailDailySummary: true,
+        emailInstanceDisconnected: true,
+        emailWeeklyReport: false,
+        emailNews: true,
+        pushCampaignFinished: true,
+        pushCriticalError: true,
+        pushMessageLimit: true,
+    };
+    const [notifications, setNotifications] = useState({ ...NOTIFICATION_DEFAULTS });
+    const [copiedField, setCopiedField] = useState('');
+    const copyText = async (field: string, text: string) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopiedField(field);
+            setTimeout(() => setCopiedField(''), 2000);
+        } catch {
+            /* clipboard indisponivel (permissao/contexto) — campo continua selecionavel */
+        }
+    };
     // Usuário logado (fonte real das abas Conta/Equipe — antes essas abas
     // exibiam pessoas de exemplo fixas no código).
     const [currentUser] = useState(() => authService.getStoredUser());
@@ -35,6 +58,9 @@ export default function SettingsPage() {
         { id: 'general', label: 'Geral', icon: '⚙️' },
         { id: 'account', label: 'Conta', icon: '👤' },
         { id: 'billing', label: 'Faturamento', icon: '💳' },
+        // Aba que faltava na lista: o painel 'integrations' (chaves reais dos
+        // provedores de IA) existia no codigo mas NENHUM botao o ativava.
+        { id: 'integrations', label: 'Integrações', icon: '🧩' },
         { id: 'api', label: 'API & Webhooks', icon: '🔌' },
         { id: 'team', label: 'Equipe', icon: '👥' },
         { id: 'notifications', label: 'Notificações', icon: '🔔' },
@@ -64,11 +90,35 @@ export default function SettingsPage() {
                 elevenLabsKey: data.elevenLabsKey || '',
             });
 
+            // Notificacoes salvas do tenant (se existirem)
+            if (data.extraSettings?.notifications) {
+                setNotifications({
+                    ...NOTIFICATION_DEFAULTS,
+                    ...data.extraSettings.notifications,
+                });
+            }
+
             // Load billing status
             const billingRes = await api.get('/billing/status');
             setBillingStatus(billingRes.data);
         } catch (err) {
             console.error('Erro ao carregar configurações:', err);
+        }
+    };
+
+    const saveNotifications = async () => {
+        setIsSaving(true);
+        try {
+            await api.put('/settings', {
+                extraSettings: { notifications },
+            });
+            setSuccessMsg('Preferências de notificação salvas!');
+        } catch (err) {
+            console.error('Erro ao salvar notificações:', err);
+            setSuccessMsg('');
+            alert('Erro ao salvar as preferências de notificação.');
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -570,7 +620,7 @@ export default function SettingsPage() {
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <h3 className="text-2xl font-bold text-white">{billingStatus?.plan?.name || 'Gratuito'}</h3>
-                                            <p className="text-[var(--text-muted)]">{billingStatus?.plan?.instanceLimit || 1} instâncias • {billingStatus?.plan?.messageLimit?.toLocaleString() || '1.000'} msgs/mês</p>
+                                            <p className="text-[var(--text-muted)]">{billingStatus?.plan?.instanceLimit || 1} {(billingStatus?.plan?.instanceLimit || 1) === 1 ? 'instância' : 'instâncias'} • {billingStatus?.plan?.messageLimit?.toLocaleString('pt-BR') || '1.000'} msgs/mês</p>
                                         </div>
                                         <div className="text-right">
                                             <span className="text-3xl font-bold text-white">R$ {billingStatus?.plan?.price || '0,00'}</span>
@@ -640,54 +690,54 @@ export default function SettingsPage() {
 
                     {activeTab === 'api' && (
                         <div className="glass p-6 rounded-xl space-y-6">
-                            <h2 className="text-xl font-semibold text-white">Chaves de API</h2>
+                            <h2 className="text-xl font-semibold text-white">API & Webhooks</h2>
 
-                            <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-                                <p className="text-sm text-yellow-400">
-                                    ⚠️ Nunca compartilhe suas chaves de API. Elas dão acesso total à sua conta.
+                            {/* Tour P1-11: esta aba era decorativa — uma "API Key"
+                                falsa (sk_live_xxx) com botoes mortos e um formulario
+                                de webhook que nao salvava nada. Substituida pelo que
+                                existe de verdade: a URL base da API (copiavel) e o
+                                caminho real dos webhooks de pedidos. */}
+                            <div>
+                                <label className="block text-sm font-medium mb-2">URL base da API</label>
+                                <div className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        className="input flex-1 font-mono"
+                                        value={process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1'}
+                                        readOnly
+                                    />
+                                    <button
+                                        className="btn btn-secondary"
+                                        onClick={() => copyText('apiBase', process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1')}
+                                    >
+                                        {copiedField === 'apiBase' ? '✅ Copiado!' : 'Copiar'}
+                                    </button>
+                                </div>
+                                <p className="text-xs text-[var(--text-muted)] mt-2">
+                                    O acesso à API usa o login da sua conta (token JWT de sessão) — não existe
+                                    uma chave fixa tipo <code>sk_live</code>; a chave que aparecia aqui era só um
+                                    texto de exemplo e foi removida.
                                 </p>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium mb-2">API Key</label>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="password"
-                                        className="input flex-1"
-                                        defaultValue="sk_live_xxxxxxxxxxxxxxxxxxxxx"
-                                        readOnly
-                                        autoComplete="new-password"
-                                    />
-                                    <button className="btn btn-secondary">Copiar</button>
-                                    <button className="btn btn-secondary text-red-400">Regenerar</button>
-                                </div>
+                            <div className="pt-6 border-t border-[var(--border-subtle)]">
+                                <h3 className="font-semibold text-white mb-4">Webhooks de pedidos (e-commerce)</h3>
+                                <p className="text-sm text-[var(--text-secondary)] mb-4">
+                                    As integrações que recebem eventos da sua loja (Shopify, WooCommerce e outras)
+                                    são criadas na tela de Webhooks — cada integração tem a própria URL exclusiva,
+                                    com botão de copiar, e é por ela que os pedidos chegam.
+                                </p>
+                                <a href="/webhooks" className="btn btn-primary">
+                                    Abrir a tela de Webhooks
+                                </a>
                             </div>
 
                             <div className="pt-6 border-t border-[var(--border-subtle)]">
-                                <h3 className="font-semibold text-white mb-4">Webhooks</h3>
-
-                                <div>
-                                    <label className="block text-sm font-medium mb-2">URL do Webhook</label>
-                                    <input
-                                        type="url"
-                                        className="input w-full"
-                                        placeholder="https://seu-servidor.com/webhook"
-                                    />
-                                </div>
-
-                                <div className="mt-4">
-                                    <label className="block text-sm font-medium mb-2">Eventos</label>
-                                    <div className="space-y-2">
-                                        {['message.sent', 'message.delivered', 'message.read', 'message.failed', 'instance.connected', 'instance.disconnected'].map((event) => (
-                                            <label key={event} className="flex items-center gap-3">
-                                                <input type="checkbox" className="rounded" defaultChecked />
-                                                <code className="text-sm bg-[var(--bg-tertiary)] px-2 py-1 rounded">{event}</code>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <button className="btn btn-primary mt-4">Salvar Webhook</button>
+                                <h3 className="font-semibold text-white mb-4">Chaves dos provedores de IA</h3>
+                                <p className="text-sm text-[var(--text-secondary)]">
+                                    As chaves que a plataforma usa por você (OpenAI, Anthropic, Gemini, Groq,
+                                    ElevenLabs) ficam na aba <strong>Integrações</strong> — é lá que elas salvam de verdade.
+                                </p>
                             </div>
                         </div>
                     )}
@@ -757,7 +807,13 @@ export default function SettingsPage() {
 
                     {activeTab === 'notifications' && (
                         <div className="glass p-6 rounded-xl">
-                            <h2 className="text-xl font-semibold text-white mb-6">Preferências de Notificação</h2>
+                            <div className="flex items-center justify-between mb-6">
+                                <h2 className="text-xl font-semibold text-white">Preferências de Notificação</h2>
+                                {/* Confirmacao visual ao salvar (tour P2-16) */}
+                                {successMsg && (
+                                    <span className="text-green-400 text-sm animate-pulse">{successMsg}</span>
+                                )}
+                            </div>
 
                             <div className="space-y-6">
                                 <div>
@@ -765,19 +821,19 @@ export default function SettingsPage() {
                                     <div className="space-y-3">
                                         <label className="flex items-center justify-between">
                                             <span className="text-[var(--text-secondary)]">Resumo diário de campanhas</span>
-                                            <input type="checkbox" className="rounded" defaultChecked />
+                                            <input type="checkbox" className="rounded" checked={notifications.emailDailySummary} onChange={(e) => setNotifications({ ...notifications, emailDailySummary: e.target.checked })} />
                                         </label>
                                         <label className="flex items-center justify-between">
                                             <span className="text-[var(--text-secondary)]">Alertas de instância desconectada</span>
-                                            <input type="checkbox" className="rounded" defaultChecked />
+                                            <input type="checkbox" className="rounded" checked={notifications.emailInstanceDisconnected} onChange={(e) => setNotifications({ ...notifications, emailInstanceDisconnected: e.target.checked })} />
                                         </label>
                                         <label className="flex items-center justify-between">
                                             <span className="text-[var(--text-secondary)]">Relatório semanal</span>
-                                            <input type="checkbox" className="rounded" />
+                                            <input type="checkbox" className="rounded" checked={notifications.emailWeeklyReport} onChange={(e) => setNotifications({ ...notifications, emailWeeklyReport: e.target.checked })} />
                                         </label>
                                         <label className="flex items-center justify-between">
                                             <span className="text-[var(--text-secondary)]">Novidades e atualizações</span>
-                                            <input type="checkbox" className="rounded" defaultChecked />
+                                            <input type="checkbox" className="rounded" checked={notifications.emailNews} onChange={(e) => setNotifications({ ...notifications, emailNews: e.target.checked })} />
                                         </label>
                                     </div>
                                 </div>
@@ -787,20 +843,22 @@ export default function SettingsPage() {
                                     <div className="space-y-3">
                                         <label className="flex items-center justify-between">
                                             <span className="text-[var(--text-secondary)]">Campanha concluída</span>
-                                            <input type="checkbox" className="rounded" defaultChecked />
+                                            <input type="checkbox" className="rounded" checked={notifications.pushCampaignFinished} onChange={(e) => setNotifications({ ...notifications, pushCampaignFinished: e.target.checked })} />
                                         </label>
                                         <label className="flex items-center justify-between">
                                             <span className="text-[var(--text-secondary)]">Erro crítico</span>
-                                            <input type="checkbox" className="rounded" defaultChecked />
+                                            <input type="checkbox" className="rounded" checked={notifications.pushCriticalError} onChange={(e) => setNotifications({ ...notifications, pushCriticalError: e.target.checked })} />
                                         </label>
                                         <label className="flex items-center justify-between">
                                             <span className="text-[var(--text-secondary)]">Limite de mensagens atingido</span>
-                                            <input type="checkbox" className="rounded" defaultChecked />
+                                            <input type="checkbox" className="rounded" checked={notifications.pushMessageLimit} onChange={(e) => setNotifications({ ...notifications, pushMessageLimit: e.target.checked })} />
                                         </label>
                                     </div>
                                 </div>
 
-                                <button className="btn btn-primary">Salvar Preferências</button>
+                                <button className="btn btn-primary" onClick={saveNotifications} disabled={isSaving}>
+                                    {isSaving ? 'Salvando...' : 'Salvar Preferências'}
+                                </button>
                             </div>
                         </div>
                     )}

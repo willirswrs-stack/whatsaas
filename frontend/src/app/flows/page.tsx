@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { flowsApi, foldersApi, Flow, FlowStats, FlowFolder } from '@/lib/flows';
+import { PageLoading } from '@/components/PageLoading';
 
 export default function FlowsPage() {
     const [flows, setFlows] = useState<Flow[]>([]);
@@ -404,7 +405,7 @@ export default function FlowsPage() {
                 )}
 
                 {loading ? (
-                    <div className="text-center py-12 text-gray-500">Carregando...</div>
+                    <PageLoading rows={5} label="Carregando os fluxos..." />
                 ) : filteredFlows.length === 0 ? (
                     /* Empty State */
                     <div className="flex flex-col items-center justify-center py-16">

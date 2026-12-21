@@ -7,6 +7,8 @@ import { instancesService, Instance, ProviderType } from '@/lib/instances';
 import { getErrorMessage } from '@/lib/auth';
 import api from '@/lib/api';
 import { useSuperAdmin } from '@/hooks/useSuperAdmin';
+import { EmptyState } from '@/components/EmptyState';
+import { fetchChips, CHIP_LENS_SUBTITLES } from '@/hooks/useChips';
 import { useLlm } from '@/contexts/LlmContext';
 
 export default function ChipsPage() {
@@ -119,7 +121,8 @@ export default function ChipsPage() {
     const loadInstances = async () => {
         try {
             setIsLoading(true);
-            const data = await instancesService.list();
+            // Fonte unica de chips (tour P1-8): mesma origem do Farm/Warm-up
+            const data = await fetchChips();
             setInstances(data);
         } catch (err) {
             setError(getErrorMessage(err));
@@ -449,6 +452,7 @@ export default function ChipsPage() {
                     <img src="/icons/sidebar/chips.png" alt="Gestão de Chips" className="w-10 h-10 object-contain drop-shadow-md" />
                     <div>
                         <h1 className="page-title">Gestão de Chips</h1>
+                        <p className="text-sm text-[var(--text-muted)]">{CHIP_LENS_SUBTITLES.chips}</p>
                     </div>
                 </div>
                 <div className="flex gap-2">
@@ -561,22 +565,16 @@ export default function ChipsPage() {
                             />
                         ))}
 
-                        {/* Empty State */}
+                        {/* Empty State guiado (tour P1-7) */}
                         {filteredInstances.length === 0 && (
-                            <div className="col-span-full text-center py-12">
-                                <div className="w-16 h-16 rounded-full bg-[var(--bg-tertiary)] flex items-center justify-center mx-auto mb-4">
-                                    <svg className="w-8 h-8 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <rect x="5" y="2" width="14" height="20" rx="2" />
-                                        <line x1="12" y1="18" x2="12" y2="18" strokeLinecap="round" />
-                                    </svg>
-                                </div>
-                                <p className="text-[var(--text-muted)]">Nenhum chip encontrado</p>
-                                <button
-                                    className="btn btn-primary mt-4"
-                                    onClick={() => setShowModal(true)}
-                                >
-                                    Adicionar primeiro chip
-                                </button>
+                            <div className="col-span-full">
+                                <EmptyState
+                                    icon="📱"
+                                    title="Nenhum chip conectado ainda"
+                                    description="Adicione seu primeiro número de WhatsApp: crie o chip, escaneie o QR Code com o celular e atribua um proxy. Depois ele aparece aqui e nas telas de Estoque e Aquecimento."
+                                    actionLabel="Adicionar primeiro chip"
+                                    onAction={() => setShowModal(true)}
+                                />
                             </div>
                         )}
                     </div>

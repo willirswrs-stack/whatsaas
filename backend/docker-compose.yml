@@ -1,3 +1,9 @@
+# ============================================================
+# WhatSaas — compose SOMENTE DE DESENVOLVIMENTO LOCAL (P2-5).
+# Producao usa EXCLUSIVAMENTE o docker-compose.prod.yml da raiz.
+# Versoes alinhadas com producao (Evolution v2.2.3) pra dev nao testar
+# contra uma versao diferente da que vai pro ar.
+# ============================================================
 version: '3.8'
 
 services:
@@ -14,7 +20,8 @@ services:
       - "${DATABASE_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      # P2-6: REMOVIDO o init SQL (./database/schema.sql nem existia mais).
+      # Schema = SOMENTE migrations TypeORM (backend/src/migrations).
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${DATABASE_USER}" ]
       interval: 10s
@@ -38,9 +45,9 @@ services:
       retries: 5
 
   # Evolution API - Provider 2 (Multiple Instances)
-  # Updated to v2.3.7 (Official Image)
+  # v2.2.3 — alinhada com a producao (P2-5; era 2.3.7 so neste compose)
   evolution:
-    image: evoapicloud/evolution-api:v2.3.7
+    image: evoapicloud/evolution-api:v2.2.3
     container_name: wathsaas-evolution
     restart: unless-stopped
     environment:
@@ -51,7 +58,8 @@ services:
       # Server
       SERVER_TYPE: http
       SERVER_PORT: "8080"
-      CORS_ORIGIN: "*"
+      # P1-3: nada de curinga com credentials, nem em dev
+      CORS_ORIGIN: "http://localhost:3000"
       CORS_METHODS: "POST,GET,PUT,DELETE"
       CORS_CREDENTIALS: "true"
       # Database

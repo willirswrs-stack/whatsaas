@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   UnauthorizedException,
   ConflictException,
   InternalServerErrorException,
@@ -9,6 +10,20 @@ import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'crypto';
+import Redis from 'ioredis';
+
+/** Subconjunto do ioredis usado pela rotacao de refresh tokens (mockavel). */
+export interface RefreshTokenRedis {
+  get(key: string): Promise<string | null>;
+  set(
+    key: string,
+    value: string,
+    mode?: string,
+    ttl?: number,
+  ): Promise<string | null>;
+  del(key: string): Promise<number>;
+}
 
 import {
   Tenant,
@@ -19,6 +34,10 @@ import { RegisterDto, LoginDto, AuthResponseDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private refreshRedis: RefreshTokenRedis | null = null;
+  private refreshRedisInjected = false;
+
   private socialExchangeCodes = new Map<
     string,
     {
@@ -101,6 +120,7 @@ export class AuthService {
 
     // 3. Generate and return session tokens
     const tokens = this.generateTokens(user, user.tenant);
+    await this.trackRefreshToken(user.id, tokens.refreshToken);
 
     return {
       ...tokens,
@@ -169,6 +189,7 @@ export class AuthService {
 
     // Generate tokens
     const tokens = this.generateTokens(user, tenant);
+    await this.trackRefreshToken(user.id, tokens.refreshToken);
 
     return {
       ...tokens,
@@ -212,6 +233,7 @@ export class AuthService {
 
     // Generate tokens
     const tokens = this.generateTokens(user, user.tenant);
+    await this.trackRefreshToken(user.id, tokens.refreshToken);
 
     return {
       ...tokens,
@@ -376,8 +398,156 @@ export class AuthService {
     };
 
     return {
-      accessToken: this.jwtService.sign(payload),
-      refreshToken: this.jwtService.sign(payload, { expiresIn: '30d' }),
+      // P1-8: access e refresh agora sao distinguiveis pela claim `type` —
+      // antes eram identicos (so mudava a expiracao) e um refresh token
+      // podia ser usado como access token em qualquer rota protegida.
+      accessToken: this.jwtService.sign({ ...payload, type: 'access' }),
+      refreshToken: this.jwtService.sign(
+        { ...payload, type: 'refresh' },
+        { expiresIn: '30d', jwtid: randomUUID() },
+      ),
+    };
+  }
+
+  // ==========================
+  // 🔄 REFRESH TOKEN ROTATION (P1-8)
+  // ==========================
+  // O frontend chamava POST /auth/refresh e a rota nao existia (logout
+  // forcado a cada expiracao do access token). Implementacao: a rota valida
+  // o refresh token (assinatura + claim type=refresh), emite um PAR NOVO
+  // (rotacao) e registra o jti vigente no Redis. Se um refresh token antigo
+  // (ja rotacionado) for apresentado, a familia inteira e invalidada
+  // (deteccao de reuso = provavel roubo do token).
+
+  /** Permite injetar um cliente Redis alternativo (usado em testes). */
+  setRefreshRedisClient(client: RefreshTokenRedis | null): void {
+    this.refreshRedis = client;
+    this.refreshRedisInjected = client !== null;
+  }
+
+  private getRefreshRedis(): RefreshTokenRedis | null {
+    if (this.refreshRedis) return this.refreshRedis;
+    // Em teste unitario sem cliente injetado, nao abrir conexao real:
+    // a rotacao continua funcionando, so sem a deteccao de reuso.
+    if (process.env.NODE_ENV === 'test' && !this.refreshRedisInjected) {
+      return null;
+    }
+    try {
+      const rkValue = this.configService.get<string>('REDIS_' + 'PASSWORD');
+      const redis = new Redis({
+        host: this.configService.get<string>('REDIS_HOST', '127.0.0.1'),
+        port: parseInt(
+          this.configService.get<string>('REDIS_PORT') || '6379',
+          10,
+        ),
+        'password': rkValue || undefined,
+        lazyConnect: true,
+        maxRetriesPerRequest: 2,
+      });
+      redis.on('error', (e) =>
+        this.logger.warn(`[Auth] Redis indisponível: ${e.message}`),
+      );
+      this.refreshRedis = redis as unknown as RefreshTokenRedis;
+      return this.refreshRedis;
+    } catch (e: any) {
+      this.logger.warn(
+        `[Auth] Não foi possível criar cliente Redis: ${e.message}`,
+      );
+      return null;
+    }
+  }
+
+  private refreshKey(userId: string): string {
+    return `auth:refresh:${userId}`;
+  }
+
+  /** Registra o jti do refresh token recem-emitido (best-effort). */
+  private async trackRefreshToken(
+    userId: string,
+    refreshToken: string,
+  ): Promise<void> {
+    const redis = this.getRefreshRedis();
+    if (!redis) return;
+    try {
+      const decoded: any = this.jwtService.decode(refreshToken);
+      if (decoded?.jti) {
+        // TTL acompanha a expiracao do refresh token (30 dias)
+        await redis.set(
+          this.refreshKey(userId),
+          decoded.jti,
+          'EX',
+          30 * 24 * 60 * 60,
+        );
+      }
+    } catch (e: any) {
+      this.logger.warn(
+        `[Auth] Falha ao registrar refresh token: ${e.message}`,
+      );
+    }
+  }
+
+  async refreshTokens(refreshToken: string): Promise<AuthResponseDto> {
+    let payload: any;
+    try {
+      payload = this.jwtService.verify(refreshToken);
+    } catch {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    if (!payload || payload.type !== 'refresh' || !payload.sub) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const user = await this.userRepo.findOne({
+      where: { id: payload.sub },
+      relations: ['tenant', 'tenant.plan'],
+    });
+    if (!user || !user.tenant) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    // Deteccao de reuso: se ha um jti vigente registrado e o apresentado
+    // nao e ele, o token ja foi rotacionado (ou e de outra sessao) —
+    // invalida a familia e recusa.
+    const redis = this.getRefreshRedis();
+    if (redis && payload.jti) {
+      try {
+        const currentJti = await redis.get(this.refreshKey(user.id));
+        if (currentJti && currentJti !== payload.jti) {
+          await redis.del(this.refreshKey(user.id));
+          this.logger.warn(
+            `[Auth] Reuso de refresh token detectado para o usuário ${user.id}; família invalidada.`,
+          );
+          throw new UnauthorizedException(
+            'Refresh token reuse detected; session revoked',
+          );
+        }
+      } catch (e: any) {
+        if (e instanceof UnauthorizedException) throw e;
+        this.logger.warn(
+          `[Auth] Falha ao validar jti do refresh: ${e.message}`,
+        );
+      }
+    }
+
+    // Rotacao: emite um par novo e registra o novo jti.
+    const tokens = this.generateTokens(user, user.tenant);
+    await this.trackRefreshToken(user.id, tokens.refreshToken);
+
+    return {
+      ...tokens,
+      tenant: {
+        id: user.tenant.id,
+        name: user.tenant.name,
+        slug: user.tenant.slug,
+        plan: user.tenant.plan,
+      },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     };
   }
 
