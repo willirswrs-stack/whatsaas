@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { CampaignsController } from './campaigns.controller';
 import { CampaignsService } from './campaigns.service';
+import { Tenant } from '../tenants/entities/tenant.entity';
+import { DispatcherProcessor } from '../dispatcher/dispatcher.processor';
 
 const mockCampaign = {
   id: 'campaign-123',
@@ -53,7 +56,26 @@ describe('CampaignsController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CampaignsController],
-      providers: [{ provide: CampaignsService, useValue: campaignsService }],
+      providers: [
+        { provide: CampaignsService, useValue: campaignsService },
+        {
+          provide: getRepositoryToken(Tenant),
+          useValue: {
+            findOne: jest.fn(),
+            find: jest.fn(),
+            save: jest.fn(),
+            create: jest.fn(),
+            update: jest.fn(),
+            delete: jest.fn(),
+          },
+        },
+        {
+          provide: DispatcherProcessor,
+          useValue: {
+            handleWarmupLimitResponse: jest.fn(),
+          },
+        },
+      ],
     }).compile();
 
     controller = module.get<CampaignsController>(CampaignsController);

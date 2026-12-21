@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 
 import { AiService } from './ai.service';
+import { SettingsService } from '../settings/settings.service';
 import { mockConfigService } from '../../test-utils';
 
 // Mock OpenAI module
@@ -74,6 +75,17 @@ describe('AiService', () => {
       providers: [
         AiService,
         { provide: ConfigService, useValue: configService },
+        {
+          provide: SettingsService,
+          useValue: {
+            getGlobalSettings: jest.fn().mockResolvedValue({
+              globalLlmProvider: 'openai',
+              globalLlmModel: 'gpt-4o-mini',
+            }),
+            getEffectiveLLMKeys: jest.fn().mockResolvedValue({}),
+            getOpenAIKey: jest.fn().mockResolvedValue(null),
+          },
+        },
       ],
     }).compile();
 
@@ -174,7 +186,7 @@ describe('AiService', () => {
 
   describe('generateWarmupConversation', () => {
     it('should generate warmup conversation', async () => {
-      const result = await service.generateWarmupConversation({
+      const result = await service.generateWarmupConversation('tenant-123', {
         messageCount: 5,
         topics: ['sports', 'weather'],
       });

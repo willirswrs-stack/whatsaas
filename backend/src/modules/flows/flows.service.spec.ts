@@ -5,6 +5,13 @@ import { ConfigService } from '@nestjs/config';
 
 import { FlowsService } from './flows.service';
 import { Flow, FlowExecution, FlowTrigger } from './entities';
+import { CampaignContact } from '../campaigns/entities/campaign.entity';
+import { FLOW_QUEUE } from '../../config/bull.config';
+import { MetaGraphApiService } from '../meta-templates/meta-graph-api.service';
+import { ActivePreventionService } from '../anti-ban/active-prevention.service';
+import { HumanBehaviorService } from '../anti-ban/human-behavior.service';
+import { InboxService } from '../inbox/inbox.service';
+import { EventsGateway } from '../events/events.gateway';
 import { createMockRepository, MockRepository } from '../../test-utils';
 import { InstancesService } from '../instances/instances.service';
 import { ContactsService } from '../contacts/contacts.service';
@@ -61,6 +68,7 @@ describe('FlowsService', () => {
   let flowRepo: MockRepository<Flow>;
   let executionRepo: MockRepository<FlowExecution>;
   let triggerRepo: MockRepository<FlowTrigger>;
+  let campaignContactRepo: MockRepository<CampaignContact>;
 
   const mockInstancesService = {
     findById: jest.fn(),
@@ -87,10 +95,33 @@ describe('FlowsService', () => {
     get: jest.fn(),
   };
 
+  const mockFlowQueue = {
+    add: jest.fn().mockResolvedValue({}),
+  };
+
+  const mockMetaGraphApiService = {
+    sendMessage: jest.fn(),
+  };
+
+  const mockActivePreventionService = {
+    applyPrevention: jest.fn().mockResolvedValue(undefined),
+  };
+
+  const mockHumanBehaviorService = {
+    generateTimingMetadata: jest.fn(),
+  };
+
+  const mockInboxService = {};
+
+  const mockEventsGateway = {
+    emitToTenant: jest.fn(),
+  };
+
   beforeEach(async () => {
     flowRepo = createMockRepository<Flow>();
     executionRepo = createMockRepository<FlowExecution>();
     triggerRepo = createMockRepository<FlowTrigger>();
+    campaignContactRepo = createMockRepository<CampaignContact>();
 
     // Mock createQueryBuilder for executions
     executionRepo.createQueryBuilder = jest.fn().mockReturnValue({
@@ -107,11 +138,24 @@ describe('FlowsService', () => {
         { provide: getRepositoryToken(Flow), useValue: flowRepo },
         { provide: getRepositoryToken(FlowExecution), useValue: executionRepo },
         { provide: getRepositoryToken(FlowTrigger), useValue: triggerRepo },
+        {
+          provide: getRepositoryToken(CampaignContact),
+          useValue: campaignContactRepo,
+        },
+        { provide: `BullQueue_${FLOW_QUEUE}`, useValue: mockFlowQueue },
         { provide: InstancesService, useValue: mockInstancesService },
         { provide: ContactsService, useValue: mockContactsService },
         { provide: WhatsAppProviderFactory, useValue: mockWhatsAppFactory },
         { provide: AiService, useValue: mockAiService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: MetaGraphApiService, useValue: mockMetaGraphApiService },
+        {
+          provide: ActivePreventionService,
+          useValue: mockActivePreventionService,
+        },
+        { provide: HumanBehaviorService, useValue: mockHumanBehaviorService },
+        { provide: InboxService, useValue: mockInboxService },
+        { provide: EventsGateway, useValue: mockEventsGateway },
       ],
     }).compile();
 

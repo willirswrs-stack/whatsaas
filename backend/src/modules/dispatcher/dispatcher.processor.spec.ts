@@ -16,6 +16,10 @@ import { AntiBanAnalyticsService } from '../anti-ban/analytics.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { FlowsService } from '../flows/flows.service';
 import { EventsGateway } from '../events/events.gateway';
+import { MetaTemplatesService } from '../meta-templates/meta-templates.service';
+import { MetaGraphApiService } from '../meta-templates/meta-graph-api.service';
+import { ActivePreventionService } from '../anti-ban/active-prevention.service';
+import { InboxService } from '../inbox/inbox.service';
 import { Logger } from '@nestjs/common';
 
 describe('DispatcherProcessor', () => {
@@ -40,6 +44,7 @@ describe('DispatcherProcessor', () => {
       find: jest.fn(),
       update: jest.fn(),
       increment: jest.fn(),
+      manager: { query: jest.fn().mockResolvedValue([]) },
       count: jest.fn().mockResolvedValue(0),
       createQueryBuilder: jest.fn(() => ({
         update: jest.fn().mockReturnThis(),
@@ -95,6 +100,7 @@ describe('DispatcherProcessor', () => {
             calculateWarmupDelay: jest
               .fn()
               .mockReturnValue({ minSeconds: 1, maxSeconds: 2 }),
+            generateGaussianDelay: jest.fn().mockReturnValue(0),
           },
         },
         {
@@ -124,6 +130,33 @@ describe('DispatcherProcessor', () => {
           provide: EventsGateway,
           useValue: {
             emitToTenant: jest.fn(),
+          },
+        },
+        {
+          provide: MetaTemplatesService,
+          useValue: {
+            getDecryptedAccessToken: jest.fn(),
+            getWabaAccount: jest.fn(),
+          },
+        },
+        {
+          provide: MetaGraphApiService,
+          useValue: {
+            getTemplate: jest.fn(),
+            sendMessage: jest.fn(),
+            uploadMedia: jest.fn(),
+          },
+        },
+        {
+          provide: ActivePreventionService,
+          useValue: {
+            applyPrevention: jest.fn().mockResolvedValue(undefined),
+          },
+        },
+        {
+          provide: InboxService,
+          useValue: {
+            saveMessage: jest.fn().mockResolvedValue({}),
           },
         },
       ],

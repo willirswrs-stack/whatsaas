@@ -54,7 +54,9 @@ describe('WhatsAppProviderFactory', () => {
 
       expect(providers).toContain('waha');
       expect(providers).toContain('evolution');
-      expect(providers).toHaveLength(2);
+      expect(providers).toContain('mobile_farm');
+      expect(providers).toContain('antidetect');
+      expect(providers).toHaveLength(4);
     });
   });
 

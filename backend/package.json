@@ -124,6 +124,9 @@
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
+    "transformIgnorePatterns": [
+      "node_modules/(?!(socks-proxy-agent|https-proxy-agent|agent-base)/)"
+    ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],

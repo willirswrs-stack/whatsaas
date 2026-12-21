@@ -3,11 +3,14 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { NotFoundException } from '@nestjs/common';
 
 import { InstancesService } from './instances.service';
-import { Instance, Proxy } from './entities/instance.entity';
+import { Instance } from './entities/instance.entity';
+import { Tenant } from '../tenants/entities/tenant.entity';
+import { ProxiesService } from '../proxies/proxies.service';
 import { WhatsAppProviderFactory } from '../whatsapp';
 import {
   createMockRepository,
   mockInstance,
+  mockTenant,
   mockProviderFactory,
   mockWhatsAppProvider,
   MockRepository,
@@ -16,16 +19,49 @@ import {
 describe('InstancesService', () => {
   let service: InstancesService;
   let instanceRepo: MockRepository<Instance>;
-  let proxyRepo: MockRepository<Proxy>;
+  let tenantRepo: MockRepository<Tenant>;
+  let proxiesService: {
+    getUnassignedProxy: jest.Mock;
+    buyProxyFromProvider: jest.Mock;
+    assignProxy: jest.Mock;
+  };
   let providerFactory: ReturnType<typeof mockProviderFactory>;
   let provider: ReturnType<typeof mockWhatsAppProvider>;
 
   beforeEach(async () => {
     instanceRepo = createMockRepository<Instance>();
-    proxyRepo = createMockRepository<Proxy>();
+    tenantRepo = createMockRepository<Tenant>();
+    proxiesService = {
+      getUnassignedProxy: jest.fn(),
+      buyProxyFromProvider: jest.fn(),
+      assignProxy: jest.fn(),
+    };
     providerFactory = mockProviderFactory();
     provider = mockWhatsAppProvider();
     providerFactory.getProvider.mockReturnValue(provider);
+
+    // Defaults for the current InstancesService.create() flow:
+    // tenant (with a plan that still has room) + current chip count.
+    tenantRepo.findOne!.mockResolvedValue(mockTenant());
+    instanceRepo.count!.mockResolvedValue(0);
+    // Non-official creation auto-allocates a proxy: an unassigned one exists,
+    // so buyProxyFromProvider is not needed in the default path.
+    proxiesService.getUnassignedProxy.mockResolvedValue({
+      id: 'proxy-1',
+      host: 'proxy1.com',
+      port: 1080,
+    });
+    proxiesService.buyProxyFromProvider.mockResolvedValue({
+      id: 'proxy-new',
+      host: 'newproxy.com',
+      port: 1080,
+    });
+    proxiesService.assignProxy.mockResolvedValue(undefined);
+    // getStatus() fires scanMaturity() in the background once a chip connects;
+    // give the provider the metrics method that scan calls.
+    (provider as any).getMaturityMetrics = jest
+      .fn()
+      .mockResolvedValue({ chatCount: 0, groupCount: 0 });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -35,8 +71,12 @@ describe('InstancesService', () => {
           useValue: instanceRepo,
         },
         {
-          provide: getRepositoryToken(Proxy),
-          useValue: proxyRepo,
+          provide: getRepositoryToken(Tenant),
+          useValue: tenantRepo,
+        },
+        {
+          provide: ProxiesService,
+          useValue: proxiesService,
         },
         {
           provide: WhatsAppProviderFactory,
@@ -139,7 +179,10 @@ describe('InstancesService', () => {
       // Assert
       expect(result.instance.instanceName).toBe('new-instance');
       expect(result.qrCode).toBe('data:image/png;base64,newQrCode');
-      expect(provider.createInstance).toHaveBeenCalledWith('new-instance');
+      expect(provider.createInstance).toHaveBeenCalledWith(
+        'new-instance',
+        undefined,
+      );
       expect(instanceRepo.save).toHaveBeenCalled();
     });
 
@@ -199,7 +242,10 @@ describe('InstancesService', () => {
       // Assert
       expect(instanceRepo.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          evolutionConfig: { instanceId: 'evo-xyz-789' },
+          evolutionConfig: {
+            instanceId: 'evo-xyz-789',
+            integration: 'WHATSAPP-BAILEYS',
+          },
         }),
       );
     });
@@ -248,8 +294,13 @@ describe('InstancesService', () => {
     });
 
     it('should not update if status is the same', async () => {
-      // Arrange
-      const instance = mockInstance({ status: 'connected' });
+      // Arrange — phone already stored too: getStatus() also saves when it
+      // fills in a missing phone for a connected instance, so a truly
+      // unchanged instance must already carry the provider's phone number.
+      const instance = mockInstance({
+        status: 'connected',
+        phone: '+5511999999999',
+      });
       instanceRepo.findOne!.mockResolvedValue(instance);
       provider.getStatus.mockResolvedValue({
         status: 'connected',
@@ -311,66 +362,8 @@ describe('InstancesService', () => {
     });
   });
 
-  describe('Proxy management', () => {
-    describe('findAllProxies', () => {
-      it('should return all proxies for a tenant', async () => {
-        // Arrange
-        const proxies = [
-          { id: 'proxy-1', host: 'proxy1.com', port: 1080 },
-          { id: 'proxy-2', host: 'proxy2.com', port: 1080 },
-        ];
-        proxyRepo.find!.mockResolvedValue(proxies);
-
-        // Act
-        const result = await service.findAllProxies('tenant-123');
-
-        // Assert
-        expect(result).toHaveLength(2);
-      });
-    });
-
-    describe('createProxy', () => {
-      it('should create a new proxy', async () => {
-        // Arrange
-        const proxyData = { host: 'newproxy.com', port: 1080 };
-        proxyRepo.create!.mockImplementation((data) => ({
-          id: 'new-proxy',
-          ...data,
-        }));
-        proxyRepo.save!.mockImplementation((data) => Promise.resolve(data));
-
-        // Act
-        const result = await service.createProxy('tenant-123', proxyData);
-
-        // Assert
-        expect(result.tenantId).toBe('tenant-123');
-        expect(result.host).toBe('newproxy.com');
-      });
-    });
-
-    describe('deleteProxy', () => {
-      it('should delete proxy if found', async () => {
-        // Arrange
-        const proxy = { id: 'proxy-123', tenantId: 'tenant-123' };
-        proxyRepo.findOne!.mockResolvedValue(proxy);
-        proxyRepo.remove!.mockResolvedValue(proxy);
-
-        // Act
-        const result = await service.deleteProxy('proxy-123', 'tenant-123');
-
-        // Assert
-        expect(result).toEqual({ success: true });
-      });
-
-      it('should throw NotFoundException if proxy not found', async () => {
-        // Arrange
-        proxyRepo.findOne!.mockResolvedValue(null);
-
-        // Act & Assert
-        await expect(
-          service.deleteProxy('non-existent', 'tenant-123'),
-        ).rejects.toThrow(NotFoundException);
-      });
-    });
-  });
+  // NOTE: the old 'Proxy management' block (findAllProxies/createProxy/
+  // deleteProxy on InstancesService) was removed from here: proxy CRUD
+  // migrated to ProxiesService and its coverage now lives in
+  // src/modules/proxies/proxies.service.spec.ts (see fix report).
 });

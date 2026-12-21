@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { getQueueToken } from '@nestjs/bullmq';
 import { NotFoundException } from '@nestjs/common';
 
 import { CampaignsService } from './campaigns.service';
@@ -10,6 +11,9 @@ import {
   Template,
 } from './entities/campaign.entity';
 import { Contact } from '../contacts/entities/contact.entity';
+import { Flow } from '../flows/entities/flow.entity';
+import { ContactsService } from '../contacts/contacts.service';
+import { SCHEDULER_QUEUE } from '../../config/bull.config';
 import { AiService } from '../ai/ai.service';
 import { DispatcherService } from '../dispatcher/dispatcher.service';
 import { SettingsService } from '../settings/settings.service';
@@ -80,9 +84,15 @@ describe('CampaignsService', () => {
   let variationRepo: MockRepository<MessageVariation>;
   let contactRepo: MockRepository<Contact>;
   let templateRepo: MockRepository<Template>;
+  let flowRepo: MockRepository<Flow>;
   let aiService: jest.Mocked<Partial<AiService>>;
   let dispatcherService: jest.Mocked<Partial<DispatcherService>>;
   let settingsService: jest.Mocked<Partial<SettingsService>>;
+  let contactsService: jest.Mocked<Partial<ContactsService>>;
+
+  const mockSchedulerQueue = {
+    add: jest.fn().mockResolvedValue({}),
+  };
 
   beforeEach(async () => {
     campaignRepo = createMockRepository<Campaign>();
@@ -90,6 +100,7 @@ describe('CampaignsService', () => {
     variationRepo = createMockRepository<MessageVariation>();
     contactRepo = createMockRepository<Contact>();
     templateRepo = createMockRepository<Template>();
+    flowRepo = createMockRepository<Flow>();
 
     aiService = {
       generateVariations: jest.fn().mockResolvedValue({
@@ -118,6 +129,19 @@ describe('CampaignsService', () => {
       getOpenAIKey: jest.fn().mockResolvedValue('sk-test-key'),
     };
 
+    contactsService = {
+      findAllContacts: jest
+        .fn()
+        .mockResolvedValue({ data: [mockContact()], total: 1 }),
+      createContact: jest
+        .fn()
+        .mockImplementation((_tenantId: string, data: any) =>
+          Promise.resolve({ ...mockContact(), ...data }),
+        ),
+      importContacts: jest.fn().mockResolvedValue({ imported: 2 }),
+      getContactStats: jest.fn().mockResolvedValue({ total: 1 }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CampaignsService,
@@ -132,6 +156,9 @@ describe('CampaignsService', () => {
         },
         { provide: getRepositoryToken(Contact), useValue: contactRepo },
         { provide: getRepositoryToken(Template), useValue: templateRepo },
+        { provide: getRepositoryToken(Flow), useValue: flowRepo },
+        { provide: getQueueToken(SCHEDULER_QUEUE), useValue: mockSchedulerQueue },
+        { provide: ContactsService, useValue: contactsService },
         { provide: AiService, useValue: aiService },
         { provide: DispatcherService, useValue: dispatcherService },
         { provide: SettingsService, useValue: settingsService },
@@ -438,19 +465,29 @@ describe('CampaignsService', () => {
           { phone: '5511222222222', name: 'Contact 2' },
         ];
 
-        contactRepo.create!.mockImplementation((data) => ({
-          ...mockContact(),
-          ...data,
-        }));
-        contactRepo.save!.mockImplementation((data) => Promise.resolve(data));
-
         const result = await service.importContacts(
           'tenant-123',
           contactsToImport,
         );
 
-        expect(contactRepo.create).toHaveBeenCalledTimes(2);
-        expect(contactRepo.save).toHaveBeenCalled();
+        // CampaignsService delegates the import to ContactsService,
+        // mapping each contact to a CreateContactDto
+        expect(contactsService.importContacts).toHaveBeenCalledTimes(1);
+        expect(contactsService.importContacts).toHaveBeenCalledWith(
+          'tenant-123',
+          [
+            expect.objectContaining({
+              phone: '5511111111111',
+              name: 'Contact 1',
+            }),
+            expect.objectContaining({
+              phone: '5511222222222',
+              name: 'Contact 2',
+            }),
+          ],
+        );
+        // Service returns an array sized by the imported count
+        expect(result).toHaveLength(2);
       });
     });
   });

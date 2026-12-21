@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ProxyEntity } from './entities/proxy.entity';
@@ -49,7 +49,7 @@ export class ProxiesService {
 
   async deleteProxy(id: string, tenantId: string) {
     const proxy = await this.proxyRepo.findOne({ where: { id, tenantId } });
-    if (!proxy) throw new Error('Proxy not found');
+    if (!proxy) throw new NotFoundException('Proxy not found');
     await this.proxyRepo.remove(proxy);
     return { success: true };
   }

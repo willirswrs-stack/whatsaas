@@ -151,7 +151,7 @@ describe('AuthService', () => {
       );
     });
 
-    it('should set trial period of 14 days', async () => {
+    it('should set trial period of 3 days', async () => {
       // Arrange
       const now = Date.now();
       jest.spyOn(Date, 'now').mockReturnValue(now);
@@ -172,7 +172,7 @@ describe('AuthService', () => {
       // Assert
       expect(tenantRepo.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          trialEndsAt: new Date(now + 14 * 24 * 60 * 60 * 1000),
+          trialEndsAt: new Date(now + 3 * 24 * 60 * 60 * 1000),
         }),
       );
     });

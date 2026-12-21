@@ -4,6 +4,8 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 
 import { ContactsService } from './contacts.service';
 import { Contact, Tag, ContactTag, CustomField } from './entities';
+import { Instance } from '../instances/entities/instance.entity';
+import { WhatsAppProviderFactory } from '../whatsapp/whatsapp-provider.factory';
 import { createMockRepository, MockRepository } from '../../test-utils';
 
 const mockContact = (overrides = {}) => ({
@@ -48,12 +50,23 @@ describe('ContactsService', () => {
   let tagRepo: MockRepository<Tag>;
   let contactTagRepo: MockRepository<ContactTag>;
   let customFieldRepo: MockRepository<CustomField>;
+  let instanceRepo: MockRepository<Instance>;
+
+  const mockProvider = {
+    sendText: jest.fn(),
+    sendMedia: jest.fn(),
+  };
+
+  const mockWhatsAppFactory = {
+    getProvider: jest.fn().mockReturnValue(mockProvider),
+  };
 
   beforeEach(async () => {
     contactRepo = createMockRepository<Contact>();
     tagRepo = createMockRepository<Tag>();
     contactTagRepo = createMockRepository<ContactTag>();
     customFieldRepo = createMockRepository<CustomField>();
+    instanceRepo = createMockRepository<Instance>();
 
     // Mock createQueryBuilder
     contactRepo.createQueryBuilder = jest.fn().mockReturnValue({
@@ -90,6 +103,8 @@ describe('ContactsService', () => {
         { provide: getRepositoryToken(Tag), useValue: tagRepo },
         { provide: getRepositoryToken(ContactTag), useValue: contactTagRepo },
         { provide: getRepositoryToken(CustomField), useValue: customFieldRepo },
+        { provide: getRepositoryToken(Instance), useValue: instanceRepo },
+        { provide: WhatsAppProviderFactory, useValue: mockWhatsAppFactory },
       ],
     }).compile();
 
@@ -104,6 +119,7 @@ describe('ContactsService', () => {
     describe('findAllContacts', () => {
       it('should return paginated contacts', async () => {
         contactTagRepo.find!.mockResolvedValue([]);
+        contactRepo.findAndCount!.mockResolvedValue([[mockContact()], 1]);
         const result = await service.findAllContacts('tenant-123', {
           page: 1,
           limit: 10,
@@ -246,6 +262,7 @@ describe('ContactsService', () => {
     describe('exportContacts', () => {
       it('should export contacts', async () => {
         contactTagRepo.find!.mockResolvedValue([]);
+        contactRepo.findAndCount!.mockResolvedValue([[mockContact()], 1]);
 
         const result = await service.exportContacts('tenant-123');
 

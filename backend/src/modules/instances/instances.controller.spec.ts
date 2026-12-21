@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { InstancesController } from './instances.controller';
 import { InstancesService } from './instances.service';
+import { Tenant } from '../tenants/entities/tenant.entity';
+import { ChipHealthService } from '../anti-ban/chip-health.service';
+import { ReconnectionService } from './services/reconnection.service';
 import { mockInstance } from '../../test-utils';
 
 describe('InstancesController', () => {
@@ -26,15 +30,38 @@ describe('InstancesController', () => {
       getAvailableProviders: jest
         .fn()
         .mockReturnValue(['waha', 'evolution', 'wwebjs']),
-      findAllProxies: jest.fn().mockResolvedValue([]),
-      createProxy: jest
-        .fn()
-        .mockResolvedValue({ id: 'proxy-123', host: 'test.com', port: 1080 }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InstancesController],
-      providers: [{ provide: InstancesService, useValue: instancesService }],
+      providers: [
+        { provide: InstancesService, useValue: instancesService },
+        {
+          provide: getRepositoryToken(Tenant),
+          useValue: {
+            findOne: jest.fn(),
+            find: jest.fn(),
+            save: jest.fn(),
+            create: jest.fn(),
+            update: jest.fn(),
+            delete: jest.fn(),
+          },
+        },
+        {
+          provide: ChipHealthService,
+          useValue: {
+            calculateHealthScore: jest.fn(),
+            getHealthStatus: jest.fn(),
+          },
+        },
+        {
+          provide: ReconnectionService,
+          useValue: {
+            forceReconnect: jest.fn(),
+            reconnectAll: jest.fn(),
+          },
+        },
+      ],
     }).compile();
 
     controller = module.get<InstancesController>(InstancesController);
@@ -121,30 +148,8 @@ describe('InstancesController', () => {
     });
   });
 
-  describe('Proxies', () => {
-    describe('findAllProxies', () => {
-      it('should return all proxies', async () => {
-        const result = await controller.findAllProxies('tenant-123');
-
-        expect(result).toEqual([]);
-        expect(instancesService.findAllProxies).toHaveBeenCalledWith(
-          'tenant-123',
-        );
-      });
-    });
-
-    describe('createProxy', () => {
-      it('should create a new proxy', async () => {
-        const data = { host: 'proxy.com', port: 1080 };
-
-        const result = await controller.createProxy(data, 'tenant-123');
-
-        expect(result.id).toBe('proxy-123');
-        expect(instancesService.createProxy).toHaveBeenCalledWith(
-          'tenant-123',
-          data,
-        );
-      });
-    });
-  });
+  // NOTE: the old 'Proxies' block (findAllProxies/createProxy on
+  // InstancesController) was removed from here: proxy endpoints migrated
+  // to ProxiesController and its coverage now lives in
+  // src/modules/proxies/proxies.controller.spec.ts (see fix report).
 });
