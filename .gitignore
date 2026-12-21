@@ -19,6 +19,9 @@ yarn-debug.log*
 yarn-error.log*
 logs/
 *.log
+# Excecao: a pagina /admin/logs do frontend NAO e arquivo de log
+!frontend/src/app/admin/logs/
+!frontend/src/app/admin/logs/**
 
 # Editor
 .vscode/
