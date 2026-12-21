@@ -620,10 +620,10 @@ export default function ChipsPage() {
             {/* Modal para criar/conectar instância */}
             {showModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="glass-card p-6 w-full max-w-md border border-white/10 shadow-2xl relative bg-[#0d0f14]/95">
+                    <div className="glass-card p-6 w-full max-w-md shadow-2xl relative bg-[var(--surface)]">
                         {/* Botão de Fechar no canto superior direito */}
                         <button
-                            className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors"
+                            className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                             onClick={() => {
                                 setShowModal(false);
                                 setQrCode('');
@@ -656,7 +656,7 @@ export default function ChipsPage() {
                                 </p>
 
                                 {/* Tabs do Método de Conexão */}
-                                <div className="flex gap-2 p-1 bg-[#161922] rounded-lg mb-6 border border-white/5">
+                                <div className="flex gap-2 p-1 bg-[var(--surface-3)] rounded-lg mb-6 border border-[var(--line-soft)]">
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -666,7 +666,7 @@ export default function ChipsPage() {
                                         className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-semibold transition-all ${
                                             connectionMethod === 'qr'
                                                 ? 'bg-[var(--accent-primary)] text-white shadow'
-                                                : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/5'
+                                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]'
                                         }`}
                                     >
                                         <span>📱</span>
@@ -681,7 +681,7 @@ export default function ChipsPage() {
                                         className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-semibold transition-all ${
                                             connectionMethod === 'pairing'
                                                 ? 'bg-[var(--accent-primary)] text-white shadow'
-                                                : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/5'
+                                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]'
                                         }`}
                                     >
                                         <span>🔑</span>
@@ -702,8 +702,8 @@ export default function ChipsPage() {
                                                 <img src={qrCode} alt="QR Code" className="w-48 h-48 mx-auto" />
                                             </div>
                                         ) : (
-                                            <div className="w-48 h-48 mx-auto bg-white/5 rounded-xl border-2 border-dashed border-green-500/30 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(34,197,94,0.1)]">
-                                                <div className="w-8 h-8 border-3 border-green-500 border-t-transparent rounded-full animate-spin drop-shadow-[0_0_10px_rgba(34,197,94,0.8)]" />
+                                            <div className="w-48 h-48 mx-auto bg-[var(--surface-3)] rounded-xl border-2 border-dashed border-[var(--line)] flex items-center justify-center mb-4">
+                                                <div className="w-8 h-8 border-[3px] border-[var(--brand)] border-t-transparent rounded-full animate-spin" />
                                             </div>
                                         )}
 
@@ -778,7 +778,7 @@ export default function ChipsPage() {
                                                     </span>
                                                     <button
                                                         type="button"
-                                                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                                                        className="p-1.5 rounded-lg bg-[var(--surface-3)] hover:bg-[var(--surface-2)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                                                         onClick={() => {
                                                             navigator.clipboard.writeText(pairingCode);
                                                             setConnectionStatus('📋 Código copiado!');
@@ -796,19 +796,19 @@ export default function ChipsPage() {
                                                 <div className="text-left bg-[var(--bg-secondary)]/50 p-4 rounded-lg border border-[var(--border-subtle)] text-xs space-y-2.5 text-[var(--text-secondary)]">
                                                     <span className="font-bold text-[var(--text-primary)] block mb-1">Como conectar:</span>
                                                     <div className="flex gap-2.5">
-                                                        <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">1</span>
+                                                        <span className="w-5 h-5 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">1</span>
                                                         <span>Abra o <strong>WhatsApp</strong> no celular que deseja conectar.</span>
                                                     </div>
                                                     <div className="flex gap-2.5">
-                                                        <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">2</span>
+                                                        <span className="w-5 h-5 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">2</span>
                                                         <span>Vá em <strong>Aparelhos conectados</strong> no menu.</span>
                                                     </div>
                                                     <div className="flex gap-2.5">
-                                                        <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">3</span>
+                                                        <span className="w-5 h-5 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">3</span>
                                                         <span>Toque em <strong>Conectar aparelho</strong> e depois em <strong>Conectar com número de telefone</strong>.</span>
                                                     </div>
                                                     <div className="flex gap-2.5">
-                                                        <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">4</span>
+                                                        <span className="w-5 h-5 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)] flex-shrink-0">4</span>
                                                         <span>Digite o código <strong>{pairingCode}</strong> exibido acima.</span>
                                                     </div>
                                                 </div>
@@ -847,7 +847,7 @@ export default function ChipsPage() {
                                     </div>
                                 )}
 
-                                <div className="mt-6 pt-4 border-t border-white/5 flex gap-3">
+                                <div className="mt-6 pt-4 border-t border-[var(--line-soft)] flex gap-3">
                                     <button
                                         type="button"
                                         className="btn btn-secondary w-full py-2 text-xs font-semibold"
@@ -978,7 +978,7 @@ export default function ChipsPage() {
                                             onChange={e => setWarmupDay(parseInt(e.target.value))}
                                             className="w-full h-1.5 rounded-full appearance-none cursor-pointer mt-2"
                                             style={{
-                                                background: `linear-gradient(to right, var(--primary) ${((warmupDay - 7) / (90 - 7)) * 100}%, rgba(255,255,255,0.1) ${((warmupDay - 7) / (90 - 7)) * 100}%)`
+                                                background: `linear-gradient(to right, var(--primary) ${((warmupDay - 7) / (90 - 7)) * 100}%, var(--surface-3) ${((warmupDay - 7) / (90 - 7)) * 100}%)`
                                             }}
                                         />
                                     </div>
@@ -1041,7 +1041,7 @@ export default function ChipsPage() {
                                 Cancelar
                             </button>
                             <button
-                                className="btn flex-1 bg-red-500 hover:bg-red-600 text-white"
+                                className="btn flex-1 bg-[var(--danger)] hover:opacity-90 text-white"
                                 onClick={confirmDelete}
                                 disabled={isDeleting}
                             >
@@ -1156,7 +1156,7 @@ export default function ChipsPage() {
                                     onChange={e => setWarmupDay(parseInt(e.target.value))}
                                     className="w-full h-1.5 rounded-full appearance-none cursor-pointer mt-2"
                                     style={{
-                                        background: `linear-gradient(to right, var(--primary) ${((warmupDay - 7) / (90 - 7)) * 100}%, rgba(255,255,255,0.1) ${((warmupDay - 7) / (90 - 7)) * 100}%)`
+                                        background: `linear-gradient(to right, var(--primary) ${((warmupDay - 7) / (90 - 7)) * 100}%, var(--surface-3) ${((warmupDay - 7) / (90 - 7)) * 100}%)`
                                     }}
                                 />
                             </div>
@@ -1164,11 +1164,11 @@ export default function ChipsPage() {
 
                         <div className="mb-6 bg-[var(--bg-secondary)]/50 border border-[var(--border-color)] rounded-2xl p-5 relative overflow-hidden">
                             {/* Efeito de brilho de fundo */}
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 blur-3xl -z-10 rounded-full" />
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--ai-soft)] blur-3xl -z-10 rounded-full" />
 
                             <div className="flex items-center justify-between mb-4">
-                                <label className="flex items-center gap-2 text-sm font-bold text-indigo-600 dark:text-indigo-200">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-indigo-500 dark:text-indigo-400"><path d="M12 2c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2s-2-.9-2-2V4c0-1.1.9-2 2-2zm7 9c0 3.87-3.13 7-7 7s-7-3.13-7-7H3c0 4.53 3.32 8.36 7.57 8.93V22h2.86v-3.07c4.25-.57 7.57-4.4 7.57-8.93h-2z"/></svg>
+                                <label className="flex items-center gap-2 text-sm font-bold text-[var(--ai)]">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-[var(--ai)]"><path d="M12 2c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2s-2-.9-2-2V4c0-1.1.9-2 2-2zm7 9c0 3.87-3.13 7-7 7s-7-3.13-7-7H3c0 4.53 3.32 8.36 7.57 8.93V22h2.86v-3.07c4.25-.57 7.57-4.4 7.57-8.93h-2z"/></svg>
                                     Motor de Voz AI
                                 </label>
                                 
@@ -1178,7 +1178,7 @@ export default function ChipsPage() {
                                     type="button"
                                     className={`
                                         flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all
-                                        ${isPlayingPreview ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-300 animate-pulse' : 'bg-white/5 border-white/10 text-[var(--text-secondary)] hover:bg-indigo-500/10 hover:text-indigo-500 hover:border-indigo-500/30'}
+                                        ${isPlayingPreview ? 'bg-[var(--ai-soft)] border-[var(--ai)] text-[var(--ai)] animate-pulse' : 'bg-[var(--surface-3)] border-[var(--line)] text-[var(--text-secondary)] hover:bg-[var(--ai-soft)] hover:text-[var(--ai)]'}
                                     `}
                                 >
                                     {isPlayingPreview ? (
@@ -1195,7 +1195,7 @@ export default function ChipsPage() {
                             <div className="space-y-4">
                                 <div>
                                     <select
-                                        className="input w-full focus:border-indigo-500"
+                                        className="input w-full focus:border-[var(--ai)]"
                                         value={selectedVoice}
                                         onChange={(e) => setSelectedVoice(e.target.value)}
                                     >
@@ -1215,10 +1215,10 @@ export default function ChipsPage() {
 
                                 {selectedVoice === 'custom' && (
                                     <div className="animate-fadeIn">
-                                        <label className="block text-[10px] uppercase tracking-wider text-indigo-600 dark:text-indigo-300 mb-1 font-bold">ID ou Nome da Voz</label>
+                                        <label className="block text-[10px] uppercase tracking-wider text-[var(--ai)] mb-1 font-bold">ID ou Nome da Voz</label>
                                         <input 
                                             type="text" 
-                                            className="input w-full text-sm focus:border-indigo-500"
+                                            className="input w-full text-sm focus:border-[var(--ai)]"
                                             placeholder="Digite o ID da voz (ex: eleven_labs_id)..."
                                             value={customVoiceName}
                                             onChange={(e) => setCustomVoiceName(e.target.value)}
@@ -1226,10 +1226,10 @@ export default function ChipsPage() {
                                     </div>
                                 )}
 
-                                <div className="pt-2 border-t border-white/5">
+                                <div className="pt-2 border-t border-[var(--line-soft)]">
                                     <div className="flex items-center justify-between mb-1.5">
                                         <label className="text-xs text-[var(--text-secondary)]">Velocidade da Fala</label>
-                                        <span className="text-xs font-mono text-indigo-600 dark:text-indigo-300 font-bold">{selectedVoiceSpeed}x</span>
+                                        <span className="text-xs font-mono text-[var(--ai)] font-bold">{selectedVoiceSpeed}x</span>
                                     </div>
                                     <input 
                                         type="range" 
@@ -1238,7 +1238,7 @@ export default function ChipsPage() {
                                         step="0.05"
                                         value={selectedVoiceSpeed}
                                         onChange={(e) => setSelectedVoiceSpeed(parseFloat(e.target.value))}
-                                        className="w-full h-1.5 bg-gray-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                                        className="w-full h-1.5 bg-[var(--surface-3)] rounded-lg appearance-none cursor-pointer accent-[var(--ai)]"
                                     />
                                     <div className="flex justify-between text-[9px] text-[var(--text-muted)] px-0.5">
                                         <span>Lento</span>
@@ -1247,7 +1247,7 @@ export default function ChipsPage() {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                                <div className="flex items-center justify-between pt-2 border-t border-[var(--line-soft)]">
                                     <div className="flex flex-col">
                                         <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1">
                                             🚀 Modo Ultra HD (OpenAI)
@@ -1257,7 +1257,7 @@ export default function ChipsPage() {
                                     <button
                                         type="button"
                                         onClick={() => setSelectedVoiceModel(prev => prev === 'tts-1' ? 'tts-1-hd' : 'tts-1')}
-                                        className={`relative w-8 h-4.5 rounded-full transition-colors ${selectedVoiceModel === 'tts-1-hd' ? 'bg-indigo-500' : 'bg-gray-300 dark:bg-gray-700'}`}
+                                        className={`relative w-8 h-4.5 rounded-full transition-colors ${selectedVoiceModel === 'tts-1-hd' ? 'bg-[var(--ai)]' : 'bg-[var(--surface-3)]'}`}
                                     >
                                         <div className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${selectedVoiceModel === 'tts-1-hd' ? 'translate-x-3.5' : 'translate-x-0'}`} />
                                     </button>
@@ -1279,8 +1279,8 @@ export default function ChipsPage() {
                                         className={`
                                             w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all
                                             ${isCloningVoice 
-                                                ? 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border-indigo-500/30 animate-pulse cursor-wait' 
-                                                : 'bg-gradient-to-r from-indigo-600/10 to-purple-600/10 dark:from-indigo-600/20 dark:to-purple-600/20 border-indigo-500/30 text-indigo-600 dark:text-indigo-300 hover:from-indigo-500/20 hover:to-purple-500/20 hover:border-indigo-400 hover:shadow-[0_0_15px_rgba(99,102,241,0.2)]'
+                                                ? 'bg-[var(--ai-soft)] text-[var(--ai)] animate-pulse cursor-wait' 
+                                                : 'bg-[var(--ai-soft)] text-[var(--ai)] hover:opacity-80'
                                             }
                                         `}
                                     >

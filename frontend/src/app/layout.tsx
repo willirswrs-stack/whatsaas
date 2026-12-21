@@ -3,21 +3,23 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ClientLayout } from "@/components/ClientLayout";
 
-// P2-8 (auditoria): fontes SELF-HOSTED. Antes era next/font/google — o
-// build de producao dependia de rede externa pro Google Fonts e quebrava
-// em ambiente sem acesso (aconteceu na medicao da auditoria). Os woff2
-// (fontes variaveis, subset latin) vivem em src/assets/fonts.
-const inter = localFont({
-  src: "../assets/fonts/inter-latin.woff2",
-  variable: "--font-inter",
-  weight: "100 900",
+// Tipografia do redesign (especificação da prévia aprovada) SELF-HOSTED
+// (P2-8 da auditoria): Plus Jakarta Sans — títulos e interface;
+// JetBrains Mono — números/códigos. Nada de next/font/google: o build de
+// produção NÃO pode depender de rede externa pro Google Fonts (quebrava
+// em ambiente sem acesso). Os woff2 (fontes variáveis, subset latin)
+// vivem em src/assets/fonts, mesmo padrão das fontes anteriores.
+const jakarta = localFont({
+  src: "../assets/fonts/plus-jakarta-sans-latin.woff2",
+  variable: "--font-jakarta",
+  weight: "400 800",
   display: "swap",
 });
 
-const outfit = localFont({
-  src: "../assets/fonts/outfit-latin.woff2",
-  variable: "--font-outfit",
-  weight: "100 900",
+const jetbrainsMono = localFont({
+  src: "../assets/fonts/jetbrains-mono-latin.woff2",
+  variable: "--font-jetbrains",
+  weight: "400 800",
   display: "swap",
 });
 
@@ -32,8 +34,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${jakarta.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <body className={jakarta.className} suppressHydrationWarning>
         <ClientLayout>{children}</ClientLayout>
       </body>
     </html>

@@ -4,6 +4,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Header } from '@/components/Header';
+import { healthColor } from '@/components/HealthRing';
 import { warmupService, WarmupStats } from '@/lib/warmup';
 import { fetchWarmupChips, CHIP_LENS_SUBTITLES } from '@/hooks/useChips';
 import { instancesService } from '@/lib/instances';
@@ -439,7 +440,7 @@ export default function WarmupPage() {
                             <div key={index} className="relative">
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-3">
-                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold ${['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-500'][index]}`}>{index + 1}</div>
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold ${['bg-[#e8930c]', 'bg-[#d9a514]', 'bg-[#35c48d]', 'bg-[var(--brand)]'][index]}`}>{index + 1}</div>
                                         <div>
                                             <p className="font-medium text-[var(--text-primary)]">{stage.label}</p>
                                             <p className="text-xs text-[var(--text-muted)]">Dias {stage.days}</p>
@@ -448,7 +449,7 @@ export default function WarmupPage() {
                                     <span className="text-lg font-bold text-[var(--text-primary)]">{stage.limit} <span className="text-sm font-normal text-[var(--text-muted)]">msgs/dia</span></span>
                                 </div>
                                 <div className="h-3 rounded-full bg-[var(--bg-tertiary)] overflow-hidden">
-                                    <div className={`h-full rounded-full ${['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-500'][index]}`} style={{ width: `${stage.limit}%` }} />
+                                    <div className={`h-full rounded-full ${['bg-[#e8930c]', 'bg-[#d9a514]', 'bg-[#35c48d]', 'bg-[var(--brand)]'][index]}`} style={{ width: `${stage.limit}%` }} />
                                 </div>
                             </div>
                         ))}
@@ -460,13 +461,13 @@ export default function WarmupPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                         <div className="flex items-center gap-2">
                             <span className="text-lg font-semibold text-[var(--text-primary)]">📱 Chips em Warm-up</span>
-                            <button onClick={loadData} className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">Atualizar</button>
+                            <button onClick={loadData} className="text-xs text-[var(--ai)] hover:opacity-80 transition-colors">Atualizar</button>
                         </div>
                         <div className="flex gap-2 flex-wrap">
                             <button
                                 onClick={handleCreateSession}
                                 disabled={actionLoading || safeStats.instances.length < 2}
-                                className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2"
+                                className="px-4 py-2 bg-gradient-to-r from-[#6d5df6] to-[#5443d8] text-white text-xs font-bold rounded-lg hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2"
                             >
                                 {actionLoading ? <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : '🔥'}
                                 Simular Conversa IA
@@ -475,8 +476,8 @@ export default function WarmupPage() {
                                 onClick={handleStartLive}
                                 disabled={selectedChips.length < 2 || liveLoading}
                                 className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 ${selectedChips.length === 2
-                                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:shadow-lg hover:shadow-emerald-500/20'
-                                    : 'bg-white/5 text-gray-500 border border-white/10 cursor-not-allowed'
+                                    ? 'bg-gradient-to-r from-[#0aa873] to-[#07855c] text-white hover:shadow-lg'
+                                    : 'bg-[var(--surface-3)] text-[var(--text-muted)] border border-[var(--line)] cursor-not-allowed'
                                 }`}
                             >
                                 {liveLoading
@@ -488,8 +489,8 @@ export default function WarmupPage() {
                     </div>
 
                     {selectedChips.length < 2 && safeStats.instances.length >= 2 && (
-                        <p className="text-xs text-gray-500 mb-3 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full" />
+                        <p className="text-xs text-[var(--text-muted)] mb-3 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 bg-[var(--ai)] rounded-full" />
                             Clique em dois chips para selecioná-los e iniciar uma conversa real entre eles
                         </p>
                     )}
@@ -506,36 +507,36 @@ export default function WarmupPage() {
                                         const selIdx = selectedChips.indexOf(chip.id);
                                         return (
                                             <tr key={index} onClick={() => toggleChip(chip.id)}
-                                                className={`cursor-pointer transition-all ${isSelected ? 'bg-indigo-500/10 ring-1 ring-inset ring-indigo-500/30' : 'hover:bg-white/5'}`}>
+                                                className={`cursor-pointer transition-all ${isSelected ? 'bg-[var(--ai-soft)] ring-1 ring-inset ring-[var(--ai)]' : 'hover:bg-[var(--surface-2)]'}`}>
                                                 <td>
-                                                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-black transition-all ${isSelected ? 'bg-indigo-500 border-indigo-400 text-white' : 'border-[#343b4d]'}`}>
+                                                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center text-[10px] font-black transition-all ${isSelected ? 'bg-[var(--ai)] border-[var(--ai)] text-white' : 'border-[var(--line)]'}`}>
                                                         {isSelected ? selIdx + 1 : ''}
                                                     </div>
                                                 </td>
-                                                <td className="font-medium">
+                                                <td className="font-medium mono">
                                                     <div className="flex items-center gap-2">
                                                         {isSelected && (
-                                                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${selIdx === 0 ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                                                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${selIdx === 0 ? 'bg-[var(--ai-soft)] text-[var(--ai)]' : 'bg-[var(--brand-soft)] text-[var(--brand-deep)]'}`}>
                                                                 {selIdx === 0 ? 'A' : 'B'}
                                                             </span>
                                                         )}
                                                         {chip.phone || chip.id}
                                                         {chip.metaConfig?.voiceProfile && (
-                                                            <span className="ml-2 text-[9px] font-bold tracking-wider uppercase flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-secondary)]/50 text-[var(--text-secondary)] border border-[var(--border-color)] group-hover:border-[var(--primary)] transition-all">
+                                                            <span className="ml-2 text-[9px] font-bold tracking-wider uppercase flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--ai-soft)] text-[var(--ai)] border border-[var(--ai)]/40 transition-all">
                                                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" className="opacity-70"><path d="M12 2c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2s-2-.9-2-2V4c0-1.1.9-2 2-2zm7 9c0 3.87-3.13 7-7 7s-7-3.13-7-7H3c0 4.53 3.32 8.36 7.57 8.93V22h2.86v-3.07c4.25-.57 7.57-4.4 7.57-8.93h-2z"/></svg>
                                                                 {chip.metaConfig.voiceProfile}
                                                             </span>
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td><span className="text-[var(--accent-warning)]">{chip.day}</span>/14+</td>
-                                                <td>{chip.dailyLimit}</td>
-                                                <td>{chip.sent} env</td>
-                                                <td><span className={chip.health >= 80 ? 'text-green-500' : 'text-yellow-500'}>{chip.health}%</span></td>
+                                                <td className="mono"><span className="text-[var(--accent-warning)]">{chip.day}</span>/14+</td>
+                                                <td className="mono">{chip.dailyLimit}</td>
+                                                <td className="mono">{chip.sent} env</td>
+                                                <td><span className="mono font-bold" style={{ color: healthColor(chip.health) }}>{chip.health}%</span></td>
                                                 <td>
                                                     <button 
                                                         onClick={(e) => { e.stopPropagation(); openConfig(chip); }}
-                                                        className="px-2 py-1 bg-white/5 hover:bg-white/10 rounded border border-white/10 text-xs flex items-center gap-1 transition-colors"
+                                                        className="px-2 py-1 bg-[var(--surface-3)] hover:bg-[var(--surface-2)] rounded border border-[var(--line)] text-xs flex items-center gap-1 transition-colors"
                                                     >
                                                         ⚙️ Voz
                                                     </button>
@@ -565,7 +566,7 @@ export default function WarmupPage() {
                     {/* Floating Controls */}
                     <div className="sticky top-0 z-[110] flex items-center justify-between bg-[var(--bg-card)] backdrop-blur-md border border-[var(--border-color)] p-4 rounded-2xl mb-8 max-w-6xl mx-auto w-full shadow-2xl shadow-black/50">
                         <div className="flex items-center gap-4">
-                            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+                            <div className="w-3 h-3 bg-[var(--brand)] rounded-full animate-pulse" />
                             <div>
                                 <h2 className="text-lg font-bold text-[var(--text-primary)]">Painel de Controle Real</h2>
                                 <p className="text-xs text-[var(--text-secondary)]">{Object.keys(activeSessions).length} {Object.keys(activeSessions).length === 1 ? 'conversa ativa' : 'conversas ativas em paralelo'}</p>
@@ -588,9 +589,9 @@ export default function WarmupPage() {
                         {Object.values(activeSessions).map((session) => (
                             <div key={session.id} className="relative animate-slideUp">
                                 {/* Background glow for distinct session separation */}
-                                <div className="absolute -inset-4 bg-indigo-500/5 rounded-[2rem] blur-xl" />
+                                <div className="absolute -inset-4 bg-[var(--ai-soft)] rounded-[2rem] blur-xl" />
                                 
-                                <div className="relative flex flex-col lg:flex-row items-center justify-center gap-6 bg-[var(--bg-secondary)]/30 dark:bg-white/5 border border-[var(--border-color)] p-6 md:p-8 rounded-[2rem]">
+                                <div className="relative flex flex-col lg:flex-row items-center justify-center gap-6 bg-[var(--bg-secondary)]/30 border border-[var(--border-color)] p-6 md:p-8 rounded-[2rem]">
                                     
                                     <WhatsAppMockup 
                                         simulatedChips={session.chips} 
@@ -608,14 +609,14 @@ export default function WarmupPage() {
                                     />
                                     
                                     <div className="hidden lg:flex flex-col items-center gap-3 text-[var(--text-muted)] py-8">
-                                        <div className={`w-12 h-12 rounded-full border-2 ${session.isLive ? 'border-red-500/30 text-red-400' : 'border-indigo-500/30 text-indigo-400'} flex items-center justify-center text-xl font-bold bg-[var(--bg-primary)]/50 shadow-lg`}>
+                                        <div className={`w-12 h-12 rounded-full border-2 ${session.isLive ? 'border-red-500/30 text-red-400' : 'border-[var(--ai)] text-[var(--ai)]'} flex items-center justify-center text-xl font-bold bg-[var(--bg-primary)]/50 shadow-lg`}>
                                             {session.isLive ? '🔴' : '🤖'}
                                         </div>
-                                        <div className="h-24 w-0.5 bg-gradient-to-b from-white/20 via-white/5 to-transparent" />
+                                        <div className="h-24 w-0.5 bg-gradient-to-b from-[var(--line)] via-[var(--line-soft)] to-transparent" />
                                         <span className="text-[10px] font-black uppercase tracking-[0.2em] transform -rotate-90 my-8">
                                             {session.isLive ? 'CONVERSA REAL' : 'SYNC IA'}
                                         </span>
-                                        <div className="h-24 w-0.5 bg-gradient-to-t from-white/20 via-white/5 to-transparent" />
+                                        <div className="h-24 w-0.5 bg-gradient-to-t from-[var(--line)] via-[var(--line-soft)] to-transparent" />
                                     </div>
                                     
                                     <WhatsAppMockup 
@@ -695,7 +696,7 @@ export default function WarmupPage() {
                                         type="range" min="0.25" max="2.0" step="0.25" 
                                         value={selectedVoiceSpeed} 
                                         onChange={(e) => setSelectedVoiceSpeed(Number(e.target.value))}
-                                        className="w-full accent-indigo-500" 
+                                        className="w-full accent-[var(--ai)]" 
                                     />
                                 </div>
                                 <div>
@@ -716,7 +717,7 @@ export default function WarmupPage() {
                             <button 
                                 onClick={playVoicePreview}
                                 disabled={isPlayingPreview || !selectedVoice}
-                                className="px-4 py-2 bg-[var(--bg-secondary)] text-[#53bdeb] text-sm font-medium rounded-lg border border-[#53bdeb]/30 hover:bg-[#53bdeb]/20 transition-colors flex items-center gap-2 disabled:opacity-50"
+                                className="px-4 py-2 bg-[var(--bg-secondary)] text-[var(--ai)] text-sm font-medium rounded-lg border border-[var(--ai)]/40 hover:bg-[var(--ai-soft)] transition-colors flex items-center gap-2 disabled:opacity-50"
                             >
                                 {isPlayingPreview ? (
                                     <><div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> Testando...</>
@@ -726,7 +727,7 @@ export default function WarmupPage() {
                             </button>
                             <button 
                                 onClick={saveConfig}
-                                className="px-5 py-2 bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-medium rounded-lg transition-colors"
+                                className="px-5 py-2 bg-[var(--ai)] hover:opacity-90 text-white text-sm font-medium rounded-lg transition-colors"
                             >
                                 Salvar Voz
                             </button>

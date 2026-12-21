@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { instancesService } from '@/lib/instances';
+import { HealthRing, healthColor, healthLabel } from './HealthRing';
 
 interface ChipCardProps {
     phone: string;
@@ -29,35 +30,6 @@ const statusLabels: Record<string, string> = {
     connected: 'Conectado',
     disconnected: 'Desconectado',
 };
-
-function HealthBadge({ score }: { score: number }) {
-    const getColor = () => {
-        if (score >= 85) return { bg: 'bg-green-500/20', text: 'text-green-700 dark:text-green-400', label: 'Excelente' };
-        if (score >= 70) return { bg: 'bg-lime-500/20', text: 'text-lime-700 dark:text-lime-400', label: 'Boa' };
-        if (score >= 50) return { bg: 'bg-yellow-500/20', text: 'text-yellow-700 dark:text-yellow-400', label: 'Moderada' };
-        if (score >= 30) return { bg: 'bg-orange-500/20', text: 'text-orange-700 dark:text-orange-400', label: 'Baixa' };
-        return { bg: 'bg-red-500/20', text: 'text-red-700 dark:text-red-400', label: 'Crítica' };
-    };
-    const { bg, text, label } = getColor();
-
-    // segmented bar
-    const segments = 5;
-    const filled = Math.round((score / 100) * segments);
-
-    return (
-        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full ${bg}`}>
-            <div className="flex gap-0.5">
-                {Array.from({ length: segments }).map((_, i) => (
-                    <div
-                        key={i}
-                        className={`w-2 h-2 rounded-sm ${i < filled ? text.replace('text-', 'bg-') : 'bg-white/10'}`}
-                    />
-                ))}
-            </div>
-            <span className={`text-[10px] font-semibold ${text}`}>{score}%</span>
-        </div>
-    );
-}
 
 export function ChipCard({
     phone,
@@ -174,7 +146,7 @@ export function ChipCard({
                 <div className="flex flex-col gap-1">
                     <span className="chip-phone">{phone || 'Sem número'}</span>
                     {isSystemSeed && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-500/20 text-green-400 font-medium self-start">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--brand-soft)] text-[var(--brand-deep)] font-medium self-start">
                             🌱 Semente do Sistema
                         </span>
                     )}
@@ -185,20 +157,30 @@ export function ChipCard({
                         {statusLabels[status] || 'Conectando'}
                     </span>
                     {isWarmupEnabled && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 font-medium flex items-center gap-1">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--amber-soft)] text-[var(--amber-text)] font-medium flex items-center gap-1">
                             🔥 Warmup
                         </span>
                     )}
                 </div>
             </div>
 
-            {/* Health Score */}
-            <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--text-muted)]">Saúde do Chip</span>
+            {/* Health Score — anel de saúde do redesign */}
+            <div className="flex items-center gap-3">
                 {healthScore !== null ? (
-                    <HealthBadge score={healthScore} />
+                    <>
+                        <HealthRing score={healthScore} size={44} />
+                        <div>
+                            <span className="text-xs font-bold block" style={{ color: healthColor(healthScore) }}>
+                                {healthLabel(healthScore)}
+                            </span>
+                            <span className="text-[10px] text-[var(--text-muted)]">índice de saúde do número</span>
+                        </div>
+                    </>
                 ) : (
-                    <div className="w-20 h-5 bg-[var(--bg-tertiary)] rounded-full animate-pulse" />
+                    <>
+                        <div className="w-11 h-11 rounded-full bg-[var(--surface-3)] animate-pulse shrink-0" />
+                        <span className="text-xs text-[var(--text-muted)]">Saúde do Chip</span>
+                    </>
                 )}
             </div>
 
@@ -207,11 +189,11 @@ export function ChipCard({
                 <div>
                     <div className="flex items-center justify-between text-xs mb-1.5">
                         <span className="text-[var(--text-muted)]">Maturação</span>
-                        <span className="text-[var(--text-secondary)]">Dia {warmupDay}/14</span>
+                        <span className="text-[var(--text-secondary)] mono">Dia {warmupDay}/14</span>
                     </div>
                     <div className="progress-bar">
                         <div
-                            className="progress-fill bg-gradient-to-r from-orange-500 to-amber-400"
+                            className="progress-fill"
                             style={{ width: `${Math.min(100, (warmupDay / 14) * 100)}%` }}
                         ></div>
                     </div>
@@ -222,14 +204,17 @@ export function ChipCard({
             <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className="text-[var(--text-muted)]">Envios Hoje</span>
-                    <span className="text-[var(--text-secondary)]">
+                    <span className="text-[var(--text-secondary)] mono">
                         {dailySent}/{dailyLimit}
                     </span>
                 </div>
                 <div className="progress-bar">
                     <div
-                        className={`progress-fill ${progressPercentage > 90 ? 'bg-red-500' : progressPercentage > 70 ? 'bg-yellow-500' : ''}`}
-                        style={{ width: `${progressPercentage}%` }}
+                        className="progress-fill"
+                        style={{
+                            width: `${progressPercentage}%`,
+                            background: progressPercentage > 90 ? 'var(--danger)' : progressPercentage > 70 ? 'var(--amber)' : undefined,
+                        }}
                     ></div>
                 </div>
             </div>
@@ -242,7 +227,7 @@ export function ChipCard({
                     </svg>
                     {proxy || 'Sem proxy'}
                 </div>
-                <span className="text-[10px]">{instanceId.substring(0, 8)}...</span>
+                <span className="text-[10px] mono">{instanceId.substring(0, 8)}...</span>
             </div>
 
             {/* Warmup toggle */}
@@ -255,7 +240,7 @@ export function ChipCard({
                 <button
                     onClick={handleWarmupToggle}
                     disabled={isTogglingWarmup}
-                    className={`relative w-10 h-5 rounded-full transition-colors duration-200 focus:outline-none ${isWarmupEnabled ? 'bg-orange-500' : 'bg-[var(--bg-tertiary)]'}`}
+                    className={`relative w-10 h-5 rounded-full transition-colors duration-200 focus:outline-none ${isWarmupEnabled ? 'bg-[#e8930c]' : 'bg-[var(--bg-tertiary)]'}`}
                     title={isWarmupEnabled ? 'Desativar aquecimento' : 'Ativar aquecimento'}
                 >
                     <span
@@ -264,32 +249,29 @@ export function ChipCard({
                 </button>
             </div>
 
-            {/* Voice Config — PREMIUN NEON DESIGN AS PER USER MOCKUP */}
+            {/* Voice Config — IA em violeta (redesign) */}
             <div className="flex items-center justify-between py-2 border-t border-[var(--border-color)]">
                 <div className="flex items-center gap-2">
-                    <div className="relative flex items-center justify-center w-5 h-5">
-                        <div className="absolute inset-0 bg-fuchsia-500 opacity-20 blur-md rounded-full" />
-                        <svg className="w-4 h-4 text-fuchsia-500 filter drop-shadow-[0_0_3px_rgba(217,70,239,0.8)]" viewBox="0 0 24 24" fill="currentColor">
+                    <div className="voice-icon">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12 2c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2s-2-.9-2-2V4c0-1.1.9-2 2-2zm7 9c0 3.87-3.13 7-7 7s-7-3.13-7-7H3c0 4.53 3.32 8.36 7.57 8.93V22h2.86v-3.07c4.25-.57 7.57-4.4 7.57-8.93h-2z"/>
                         </svg>
                     </div>
                     <span className="text-xs text-[var(--text-muted)]">Estilo de voz</span>
                 </div>
-                
+
                 <div className="relative flex items-center gap-2">
-                    {isUpdatingVoice && <div className="w-3 h-3 border border-fuchsia-400 border-t-transparent rounded-full animate-spin" />}
+                    {isUpdatingVoice && <div className="w-3 h-3 border border-[var(--ai)] border-t-transparent rounded-full animate-spin" />}
                     <select
                         value={currentVoice}
                         disabled={isUpdatingVoice}
                         onChange={(e) => handleVoiceChange(e.target.value)}
-                        className={`
-                            appearance-none bg-fuchsia-500/10 border border-fuchsia-500/30 hover:border-fuchsia-500/80 text-[var(--text-primary)] text-[11px] font-bold tracking-wide 
-                            rounded-full px-3 py-1 pr-6 transition-all duration-300 cursor-pointer outline-none
-                            shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_0_8px_rgba(217,70,239,0.2)]
-                            hover:shadow-[0_0_12px_rgba(217,70,239,0.4)]
-                        `}
+                        className="voice-select appearance-none"
                         style={{
-                            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23d946ef'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
+                            width: 'auto',
+                            paddingRight: '22px',
+                            borderRadius: '999px',
+                            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236d5df6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
                             backgroundRepeat: 'no-repeat',
                             backgroundPosition: 'right 8px center',
                             backgroundSize: '10px'
@@ -306,7 +288,7 @@ export function ChipCard({
             <div className="border-t border-[var(--border-color)] pt-1">
                 <button 
                     onClick={() => setShowAdvancedWarmup(!showAdvancedWarmup)}
-                    className="w-full flex items-center justify-between py-1.5 text-[10px] text-[var(--text-muted)] hover:text-orange-300 font-semibold uppercase tracking-wider transition-colors outline-none"
+                    className="w-full flex items-center justify-between py-1.5 text-[10px] text-[var(--text-muted)] hover:text-[var(--amber)] font-semibold uppercase tracking-wider transition-colors outline-none"
                 >
                     <span className="flex items-center gap-1">
                         ⚙️ Aquecimento por Nicho
@@ -320,23 +302,23 @@ export function ChipCard({
                 </button>
 
                 {showAdvancedWarmup && (
-                    <div className="flex flex-col gap-2 py-2 px-2 bg-[var(--bg-secondary)]/50 border border-orange-500/20 rounded-lg animate-fadeIn mt-1 mb-2">
+                    <div className="warm-panel flex flex-col gap-2 animate-fadeIn mt-1 mb-2">
                         <div>
-                            <label className="text-[9px] font-medium text-orange-300 mb-1 block">Nicho / Segmento</label>
-                            <input 
-                                type="text" 
+                            <label className="text-[9px] font-medium text-[var(--amber)] mb-1 block">Nicho / Segmento</label>
+                            <input
+                                type="text"
                                 placeholder="Ex: Marketing Digital, Emagrecimento"
                                 value={nicheText}
                                 onChange={(e) => setNicheText(e.target.value)}
-                                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] focus:border-orange-500/50 text-xs rounded px-2 py-1 text-[var(--text-primary)] focus:outline-none transition-all"
+                                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] focus:border-[var(--amber)] text-xs rounded px-2 py-1 text-[var(--text-primary)] focus:outline-none transition-all"
                             />
                         </div>
 
                         {/* Custom Daily Limit Slider */}
-                        <div className="mt-1 border-t border-orange-500/10 pt-2">
+                        <div className="mt-1 border-t border-[var(--line-soft)] pt-2">
                             <div className="flex justify-between items-center mb-1">
-                                <label className="text-[9px] font-medium text-orange-300">Limite Máximo de Envios/Dia</label>
-                                <span className="text-[10px] text-[var(--text-primary)] font-bold bg-orange-500/20 px-1.5 py-0.5 rounded">
+                                <label className="text-[9px] font-medium text-[var(--amber)]">Limite Máximo de Envios/Dia</label>
+                                <span className="text-[10px] text-[var(--text-primary)] font-bold bg-[var(--amber-soft)] px-1.5 py-0.5 rounded">
                                     {customDailyLimit === 0 ? 'Auto' : customDailyLimit}
                                 </span>
                             </div>
@@ -347,7 +329,7 @@ export function ChipCard({
                                 step="10"
                                 value={customDailyLimit}
                                 onChange={(e) => setCustomDailyLimit(Number(e.target.value))}
-                                className="w-full accent-orange-500 h-1 bg-[var(--bg-tertiary)] rounded-lg appearance-none cursor-pointer mt-1"
+                                className="w-full accent-[#e8930c] h-1 bg-[var(--bg-tertiary)] rounded-lg appearance-none cursor-pointer mt-1"
                             />
                             <p className="text-[8px] text-[var(--text-muted)] mt-1.5 leading-tight">
                                 {customDailyLimit === 0 
@@ -356,11 +338,11 @@ export function ChipCard({
                             </p>
                         </div>
 
-                        <div className="flex items-center justify-between pt-1 border-t border-orange-500/10 mt-1">
+                        <div className="flex items-center justify-between pt-1 border-t border-[var(--line-soft)] mt-1">
                             <span className="text-[9px] text-[var(--text-muted)]">Automação de Grupos</span>
                             <button
                                 onClick={() => setGroupWarmup(!groupWarmup)}
-                                className={`relative w-8 h-4 rounded-full transition-colors focus:outline-none ${groupWarmup ? 'bg-orange-500' : 'bg-gray-300 dark:bg-[#2a2d3a]'}`}
+                                className={`relative w-8 h-4 rounded-full transition-colors focus:outline-none ${groupWarmup ? 'bg-[#e8930c]' : 'bg-[var(--surface-3)]'}`}
                             >
                                 <span className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform ${groupWarmup ? 'translate-x-4' : ''}`} />
                             </button>
@@ -376,18 +358,18 @@ export function ChipCard({
                                         max="14"
                                         value={groupDay}
                                         onChange={(e) => setGroupDay(Number(e.target.value))}
-                                        className="w-12 bg-[var(--bg-secondary)] border border-[var(--border-color)] focus:border-orange-500/50 text-[10px] rounded px-1 py-0.5 text-center text-[var(--text-primary)] focus:outline-none"
+                                        className="w-12 bg-[var(--bg-secondary)] border border-[var(--border-color)] focus:border-[var(--amber)] text-[10px] rounded px-1 py-0.5 text-center text-[var(--text-primary)] focus:outline-none"
                                     />
                                 </div>
 
                                 <div className="mt-1">
-                                    <label className="text-[9px] font-medium text-orange-300 mb-1 block">Links de Grupos Personalizados (Um por linha)</label>
-                                    <textarea 
+                                    <label className="text-[9px] font-medium text-[var(--amber)] mb-1 block">Links de Grupos Personalizados (Um por linha)</label>
+                                    <textarea
                                         placeholder="Opcional: https://chat.whatsapp.com/..."
                                         value={customLinks}
                                         onChange={(e) => setCustomLinks(e.target.value)}
                                         rows={2}
-                                        className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] focus:border-orange-500/50 text-[9px] rounded px-2 py-1 text-[var(--text-primary)] focus:outline-none transition-all font-mono resize-none"
+                                        className="w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] focus:border-[var(--amber)] text-[9px] rounded px-2 py-1 text-[var(--text-primary)] focus:outline-none transition-all font-mono resize-none"
                                     />
                                 </div>
                             </>
@@ -396,10 +378,11 @@ export function ChipCard({
                         <button
                             onClick={handleSaveAdvanced}
                             disabled={isSavingAdvanced}
-                            className="w-full bg-orange-500/10 border border-orange-500/30 hover:bg-orange-500/20 text-orange-400 text-[10px] font-bold py-1 rounded transition-all flex items-center justify-center gap-1"
+                            className="w-full bg-[var(--amber-soft)] hover:opacity-80 text-[var(--amber-text)] text-[10px] font-bold py-1 rounded transition-all flex items-center justify-center gap-1"
+                            style={{ border: '1px solid color-mix(in srgb, var(--amber) 30%, transparent)' }}
                         >
                             {isSavingAdvanced ? (
-                                <div className="w-3 h-3 border border-orange-400 border-t-transparent rounded-full animate-spin" />
+                                <div className="w-3 h-3 border border-[var(--amber)] border-t-transparent rounded-full animate-spin" />
                             ) : (
                                 'Confirmar Configuração'
                             )}
