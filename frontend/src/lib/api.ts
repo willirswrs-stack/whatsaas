@@ -1,5 +1,12 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 
+// P2-3 (auditoria) — RISCO CONHECIDO E ACEITO por ora: access/refresh
+// tokens vivem em localStorage (legiveis por qualquer XSS). A migracao
+// completa pra cookie httpOnly exige reescrever login, login social,
+// socket e este interceptor, com teste de sessao ponta a ponta — fica
+// como pendencia declarada (ver correcoes-p1p2-2026-12-20.md). Mitigacao
+// ja ativa no backend: refresh com ROTACAO + deteccao de reuso (P1-8),
+// que revoga a familia inteira se um refresh token roubado for reusado.
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api/v1';
 
 // Criar instância do axios
