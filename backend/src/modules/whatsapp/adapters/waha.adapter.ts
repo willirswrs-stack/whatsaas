@@ -288,7 +288,10 @@ export class WahaAdapter implements IWhatsAppProvider {
       );
       return response[0]?.isRegistered || false;
     } catch (error) {
-      return false;
+      this.logger.warn(
+        `Failed to check WhatsApp number: ${error.message}. Assuming registered.`,
+      );
+      return true; // Assume exists on error (same contract as EvolutionApiService/EvolutionAdapter)
     }
   }
 
