@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Header } from '@/components/Header';
+import { EmptyState } from '@/components/EmptyState';
 import { campaignsService, Campaign, Template, Contact, Tag } from '@/lib/campaigns';
 import { instancesService, Instance } from '@/lib/instances';
 import { flowsApi, Flow } from '@/lib/flows';
@@ -706,20 +707,13 @@ export default function CampaignsPage() {
                     <div className="w-8 h-8 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin" />
                 </div>
             ) : filteredCampaigns.length === 0 ? (
-                <div className="text-center py-12">
-                    <div className="w-16 h-16 rounded-full bg-[var(--bg-tertiary)] flex items-center justify-center mx-auto mb-4">
-                        <svg className="w-8 h-8 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                        </svg>
-                    </div>
-                    <p className="text-[var(--text-muted)]">Nenhuma campanha encontrada</p>
-                    <button
-                        className="btn btn-primary mt-4"
-                        onClick={() => setShowModal(true)}
-                    >
-                        Criar primeira campanha
-                    </button>
-                </div>
+                <EmptyState
+                    icon="🚀"
+                    title="Nenhuma campanha por aqui"
+                    description="Crie sua primeira campanha para disparar mensagens pros seus contatos. Com um chip conectado e uma lista de contatos, você monta o disparo em minutos."
+                    actionLabel="Criar primeira campanha"
+                    onAction={() => setShowModal(true)}
+                />
             ) : (
                 <>
                     {/* Campaigns Table */}
@@ -770,8 +764,8 @@ export default function CampaignsPage() {
                                                     <p className="font-medium">{campaign.name}</p>
                                                     <p className="text-xs text-[var(--text-muted)]">
                                                         {campaign.scheduledAt
-                                                            ? `Agendada: ${new Date(campaign.scheduledAt).toLocaleDateString()}`
-                                                            : `Criada: ${new Date(campaign.createdAt).toLocaleDateString()}`}
+                                                            ? `Agendada: ${new Date(campaign.scheduledAt).toLocaleDateString('pt-BR')}`
+                                                            : `Criada: ${new Date(campaign.createdAt).toLocaleDateString('pt-BR')}`}
                                                     </p>
                                                     {campaign.status === 'paused' && campaign.settings?.pausedReason === 'NO_AVAILABLE_INSTANCE' && (
                                                         <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/25">

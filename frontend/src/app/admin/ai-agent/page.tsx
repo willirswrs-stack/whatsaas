@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSuperAdmin } from '@/hooks/useSuperAdmin';
+import { PageLoading } from '@/components/PageLoading';
 import { authService } from '@/lib/auth';
 import api from '@/lib/api';
 import { LlmProvider as LlmProviderType, PROVIDER_LABELS, PROVIDER_MODELS } from '@/contexts/LlmContext';
@@ -144,8 +145,9 @@ export default function SuperAdminConfigPage() {
     };
 
     if (isLoading) return (
-        <div className="flex items-center justify-center min-h-screen">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        // Skeleton no lugar da area em branco com spinner (tour P1-12)
+        <div className="min-h-screen p-8 max-w-5xl mx-auto w-full">
+            <PageLoading rows={6} label="Carregando as configurações globais..." />
         </div>
     );
     if (!isSuperAdmin) return null;

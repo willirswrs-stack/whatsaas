@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Header } from '@/components';
+import { EmptyState } from '@/components/EmptyState';
 import { campaignsService, Template } from '@/lib/campaigns';
 import { getErrorMessage } from '@/lib/auth';
 
@@ -191,21 +192,16 @@ export default function TemplatesPage() {
                         </div>
                     ))}
 
-                    {/* Empty State */}
+                    {/* Empty State guiado (tour P1-7) */}
                     {filteredTemplates.length === 0 && !isLoading && (
-                        <div className="col-span-full text-center py-12">
-                            <div className="w-16 h-16 rounded-full bg-[var(--bg-tertiary)] flex items-center justify-center mx-auto mb-4">
-                                <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                            </div>
-                            <p className="text-[var(--text-muted)]">Nenhum template encontrado</p>
-                            <button
-                                className="btn btn-primary mt-4"
-                                onClick={() => setIsCreating(true)}
-                            >
-                                Criar primeiro template
-                            </button>
+                        <div className="col-span-full">
+                            <EmptyState
+                                icon="📝"
+                                title="Nenhum template ainda"
+                                description="Templates são mensagens prontas reutilizáveis nas campanhas. Crie o primeiro com variáveis como {nome} e dispare sem reescrever o texto toda vez."
+                                actionLabel="Criar primeiro template"
+                                onAction={() => setIsCreating(true)}
+                            />
                         </div>
                     )}
 

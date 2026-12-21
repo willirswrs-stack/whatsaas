@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { contactsApi, Contact, Tag, ContactStats, ContactQueryParams, CustomField } from '@/lib/contacts';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function ContactsPage() {
     // State
@@ -629,8 +630,14 @@ export default function ContactsPage() {
                             </tr>
                         ) : contacts.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="text-center py-8 text-[var(--text-muted)]">
-                                    Nenhum contato encontrado
+                                <td colSpan={7} className="p-2">
+                                    <EmptyState
+                                        icon="👥"
+                                        title="Nenhum contato cadastrado"
+                                        description="Adicione contatos manualmente ou importe a agenda de um chip conectado — é a base pra montar suas campanhas."
+                                        actionLabel="Novo Contato"
+                                        onAction={handleCreateContact}
+                                    />
                                 </td>
                             </tr>
                         ) : (

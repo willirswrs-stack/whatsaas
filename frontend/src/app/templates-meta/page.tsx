@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Header } from '@/components';
+import { EmptyState } from '@/components/EmptyState';
 import {
     metaTemplatesService,
     WabaAccount,
@@ -303,21 +304,16 @@ export default function TemplatesMetaPage() {
                             </div>
                         ))}
 
-                        {/* Empty State */}
+                        {/* Empty State guiado (tour P1-7): explica o pre-requisito */}
                         {accounts.length === 0 && !isLoading && (
-                            <div className="glass-card p-12 text-center">
-                                <div className="w-16 h-16 rounded-full bg-[var(--bg-tertiary)] flex items-center justify-center mx-auto mb-4">
-                                    <svg className="w-8 h-8 text-[var(--text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                    </svg>
-                                </div>
-                                <p className="text-[var(--text-muted)] mb-4">Nenhuma conta configurada</p>
-                                <button
-                                    className="btn btn-primary"
-                                    onClick={() => setShowAddAccount(true)}
-                                >
-                                    Adicionar primeira conta
-                                </button>
+                            <div className="glass-card">
+                                <EmptyState
+                                    icon="🏢"
+                                    title="Nenhuma conta Meta (WABA) configurada"
+                                    description="Templates Meta são os modelos oficiais aprovados pela Meta pra API do WhatsApp Business. Pra começar, cadastre a conta WABA com o token de acesso do seu número oficial — é esse número que envia usando os templates."
+                                    actionLabel="Adicionar primeira conta"
+                                    onAction={() => setShowAddAccount(true)}
+                                />
                             </div>
                         )}
 

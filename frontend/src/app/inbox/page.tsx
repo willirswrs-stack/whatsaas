@@ -699,6 +699,17 @@ export default function InboxPage() {
                 <div className="conv-empty-text">
                   {search ? 'Nenhuma conversa encontrada' : 'Nenhuma mensagem ainda'}
                 </div>
+                {/* Estado vazio guiado (tour P1-7/P1-10): a Inbox so recebe
+                    mensagens de numeros conectados */}
+                {!search && (
+                  <div className="conv-empty-text" style={{ fontSize: '0.85em', opacity: 0.8 }}>
+                    As conversas aparecem aqui quando um chip conectado
+                    recebe ou envia mensagens.{' '}
+                    <a href="/chips" style={{ textDecoration: 'underline' }}>
+                      Conectar um chip
+                    </a>
+                  </div>
+                )}
               </div>
             ) : (
               conversations.map((conv) => {

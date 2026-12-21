@@ -5,9 +5,12 @@ import { useEffect, useState, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Header } from '@/components/Header';
 import { warmupService, WarmupStats } from '@/lib/warmup';
+import { fetchWarmupChips, CHIP_LENS_SUBTITLES } from '@/hooks/useChips';
 import { instancesService } from '@/lib/instances';
 import api from '@/lib/api';
 import { WhatsAppWebLive } from '@/components/WhatsAppWebLive';
+import { EmptyState } from '@/components/EmptyState';
+import { PageLoading } from '@/components/PageLoading';
 
 const rampStages = [
     { days: '1-3', limit: 10, label: 'Iniciante' },
@@ -167,7 +170,9 @@ export default function WarmupPage() {
     const loadData = async () => {
         try {
             setLoading(true);
-            const data = await warmupService.getStats();
+            // Fonte unica de chips (tour P1-8): a lente de aquecimento da
+            // mesma base de chips do Painel/Estoque
+            const data = await fetchWarmupChips();
             setStats(data);
         } catch (e) {
             console.error(e);
@@ -383,9 +388,10 @@ export default function WarmupPage() {
     };
 
     if (loading && !stats) {
+        // Skeleton no lugar da tela vazia com spinner (tour P1-12)
         return (
-            <div className="flex items-center justify-center min-h-screen bg-[var(--bg-primary)]">
-                <div className="w-8 h-8 rounded-full border-2 border-[var(--accent-primary)] border-t-transparent animate-spin" />
+            <div className="min-h-screen bg-[var(--bg-primary)] p-8 max-w-7xl mx-auto w-full">
+                <PageLoading rows={6} label="Carregando o aquecimento..." />
             </div>
         );
     }
@@ -401,7 +407,7 @@ export default function WarmupPage() {
                     <img src="/icons/sidebar/warmup.png" alt="Warm-up" className="w-10 h-10 object-contain drop-shadow-md" />
                     <div>
                         <h1 className="page-title">Matriz & Controle de Chips (Warm-up)</h1>
-                        <p className="text-sm text-[var(--text-muted)]">Gestão de maturação, aquecimento e saúde dos chips</p>
+                        <p className="text-sm text-[var(--text-muted)]">Gestão de maturação, aquecimento e saúde dos chips — {CHIP_LENS_SUBTITLES.warmup}</p>
                     </div>
                 </div>
             </div>
@@ -539,7 +545,15 @@ export default function WarmupPage() {
                                     })}
                                 </tbody>
                             </table>
-                        ) : <div className="text-center py-8 text-[var(--text-muted)]">Nenhum chip ativo.</div>}
+                        ) : (
+                            <EmptyState
+                                icon="🔥"
+                                title="Nenhum chip para aquecer ainda"
+                                description="O aquecimento trabalha sobre os chips conectados no Painel. Conecte pelo menos um número para começar a maturação — com dois ou mais, eles já conversam entre si."
+                                actionLabel="Conectar um chip"
+                                actionHref="/chips"
+                            />
+                        )}
                     </div>
                 </div>
             </div>

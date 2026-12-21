@@ -13,25 +13,51 @@ const TUTORIAL_MESSAGES: Record<string, string> = {
     '/configuracoes': 'Configure suas chaves de API (OpenAI, Evolution) e preferências da conta aqui.',
     '/templates-meta': 'Gerencie seus templates oficiais do WhatsApp Business API (WABA) aqui.',
     '/warmup': 'Acompanhe o processo de aquecimento dos seus chips novos para garantir longevidade.',
+    '/inbox': '💬 Aqui ficam as conversas dos seus números conectados. Responda clientes sem sair do painel.',
 };
+
+const GUIDE_MUTED_KEY = 'whatsaas:ia-guide-muted';
 
 export function OnboardingAssistant() {
     const pathname = usePathname();
     const [isOpen, setIsOpen] = useState(false);
     const [message, setMessage] = useState('');
+    // Tour P2-13: o guia ABRIA SOZINHO a cada troca de tela, cobrindo o
+    // conteudo. Agora: quem fecha uma vez silencia a abertura automatica
+    // (localStorage) — o botao continua disponivel pra abrir quando quiser.
+    const [muted, setMuted] = useState<boolean>(() => {
+        if (typeof window === 'undefined') return false;
+        try {
+            return window.localStorage.getItem(GUIDE_MUTED_KEY) === '1';
+        } catch {
+            return false;
+        }
+    });
 
     useEffect(() => {
         const msg = TUTORIAL_MESSAGES[pathname];
         if (msg) {
             setMessage(msg);
-            // Auto open on route change after a small delay
-            const timer = setTimeout(() => setIsOpen(true), 1500);
-            return () => clearTimeout(timer);
+            if (!muted) {
+                // Auto open on route change after a small delay
+                const timer = setTimeout(() => setIsOpen(true), 1500);
+                return () => clearTimeout(timer);
+            }
         } else {
             setIsOpen(false);
             setMessage('');
         }
-    }, [pathname]);
+    }, [pathname, muted]);
+
+    const closeAndMute = () => {
+        setIsOpen(false);
+        setMuted(true);
+        try {
+            window.localStorage.setItem(GUIDE_MUTED_KEY, '1');
+        } catch {
+            /* localStorage indisponivel — so fecha desta vez */
+        }
+    };
 
     if (!message && !isOpen) return null;
 
@@ -49,15 +75,19 @@ export function OnboardingAssistant() {
                 <div className="flex justify-between items-start mb-2">
                     <span className="text-xs font-bold text-purple-500 uppercase tracking-wider">IA Guide</span>
                     <button
-                        onClick={() => setIsOpen(false)}
+                        onClick={closeAndMute}
                         className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                        aria-label="Minimizar guia"
+                        aria-label="Fechar guia e não abrir automaticamente"
+                        title="Fechar e não abrir automaticamente"
                     >
                         ✕
                     </button>
                 </div>
                 <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed font-medium">
                     {message}
+                </p>
+                <p className="text-[11px] text-gray-400 mt-2">
+                    Ao fechar, o guia para de abrir sozinho — o botão roxo continua aqui embaixo.
                 </p>
 
                 {/* Seta da bolha */}
