@@ -49,4 +49,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD wget -qO- http://127.0.0.1:3333/api/v1/health || exit 1
 
 # Start
-CMD ["node", "dist/src/main.js"]
+CMD ["node", "dist/main.js"]
