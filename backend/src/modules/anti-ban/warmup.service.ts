@@ -15,7 +15,17 @@ import { Queue } from 'bullmq';
 import { Instance } from '../instances/entities/instance.entity';
 import { WARMUP_QUEUE } from '../../config/bull.config';
 import { InstancesService } from '../instances/instances.service';
-import { AiService } from '../ai/ai.service';
+import {
+  AiService,
+  WarmupConversation,
+  AgentSessionPayload,
+} from '../ai/ai.service';
+import {
+  enforceMediaProportions,
+  pickDefaultMedia,
+  DEFAULT_WARMUP_IMAGES,
+  DEFAULT_WARMUP_STICKERS,
+} from './media-proportions';
 import { InstanceStatus } from '../../common/enums/instance-status.enum';
 import { HumanBehaviorService } from './human-behavior.service';
 import { EventsGateway } from '../events/events.gateway';
@@ -31,9 +41,103 @@ import * as path from 'path';
 // Max limit for mature chips
 export const MATURE_LIMIT = 5000;
 
+/**
+ * Gancho OPCIONAL da camada de agente por número (módulo chip-agent).
+ * Se um provider for registrado via registerAgentTurnProvider(), as
+ * sessões entre pares passam a usar os turnos gerados pelo agente
+ * (persona + memória) quando uma das instâncias tiver agente ativo.
+ * Sem provider registrado — ou quando ele retorna null — o fluxo
+ * atual de geração de conversa é usado sem nenhuma alteração.
+ */
+export interface AgentTurnProvider {
+  getAgentConversation(
+    tenantId: string,
+    instA: Instance,
+    instB: Instance,
+  ): Promise<WarmupConversation[] | null>;
+  /** Revalida as travas do agente no momento do envio (fail-closed). */
+  canSendAgentMessage?(guardProfileIds: string[]): Promise<boolean>;
+  /** Registra memória/log da sessão após o primeiro envio real. */
+  recordAgentSessionSent?(session: AgentSessionPayload): Promise<void>;
+}
+
 @Injectable()
 export class WarmupService {
   private readonly logger = new Logger(WarmupService.name);
+
+  private agentTurnProvider: AgentTurnProvider | null = null;
+
+  /** Registra o provider de turnos do agente (chip-agent). Opcional. */
+  registerAgentTurnProvider(provider: AgentTurnProvider): void {
+    this.agentTurnProvider = provider;
+    this.logger.log(
+      '[Warmup] AgentTurnProvider registrado (camada chip-agent ativa)',
+    );
+  }
+
+  /** Tenta obter a conversa do agente; null = usar o fluxo padrão. */
+  private async tryAgentConversation(
+    tenantId: string,
+    instA: Instance,
+    instB: Instance,
+  ): Promise<WarmupConversation[] | null> {
+    if (!this.agentTurnProvider) return null;
+    try {
+      const conversation = await this.agentTurnProvider.getAgentConversation(
+        tenantId,
+        instA,
+        instB,
+      );
+      return conversation && conversation.length > 0 ? conversation : null;
+    } catch (e: any) {
+      this.logger.warn(
+        `[Warmup] AgentTurnProvider falhou, usando fluxo padrão: ${e.message}`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Revalidação das travas do agente antes de enviar uma mensagem
+   * enfileirada/live. Mensagem sem guard = warmup padrão (liberada).
+   * Mensagem de agente sem provider capaz de revalidar = bloqueada
+   * (fail-closed); erro na revalidação também bloqueia.
+   */
+  async validateAgentMessageBeforeSend(
+    guardProfileIds?: string[] | null,
+  ): Promise<boolean> {
+    if (!guardProfileIds || guardProfileIds.length === 0) return true;
+    if (!this.agentTurnProvider?.canSendAgentMessage) {
+      this.logger.warn(
+        '[Warmup] Mensagem de agente sem provider de revalidação; bloqueando envio (fail-closed).',
+      );
+      return false;
+    }
+    try {
+      return await this.agentTurnProvider.canSendAgentMessage(
+        guardProfileIds,
+      );
+    } catch (e: any) {
+      this.logger.warn(
+        `[Warmup] Revalidação do agente falhou: ${e.message}. Bloqueando envio (fail-closed).`,
+      );
+      return false;
+    }
+  }
+
+  /** Notifica o agente que a sessão começou a ser enviada (memória/log). */
+  async notifyAgentMessageSent(
+    session?: AgentSessionPayload | null,
+  ): Promise<void> {
+    if (!session || !this.agentTurnProvider?.recordAgentSessionSent) return;
+    try {
+      await this.agentTurnProvider.recordAgentSessionSent(session);
+    } catch (e: any) {
+      this.logger.warn(
+        `[Warmup] Falha ao registrar sessão do agente enviada: ${e.message}`,
+      );
+    }
+  }
 
   constructor(
     @InjectRepository(Instance)
@@ -469,63 +573,6 @@ export class WarmupService {
   }
 
   /**
-   * Enforces target media proportions (60% text, 20% audio, 10% image, 10% sticker)
-   */
-  private enforceMediaProportions(conversation: any[]): any[] {
-    if (!conversation || conversation.length === 0) return conversation;
-
-    const total = conversation.length;
-    const hasMediaTypes = conversation.some(
-      (m) => m.msgType && m.msgType !== 'text',
-    );
-
-    if (!hasMediaTypes) {
-      const audioTarget = Math.max(1, Math.floor(total * 0.2));
-      const imageTarget = total >= 4 ? 1 : 0;
-      const stickerTarget = total >= 3 ? 1 : 0;
-
-      let audioAssigned = 0;
-      let imageAssigned = 0;
-      let stickerAssigned = 0;
-
-      return conversation.map((msg, index) => {
-        let msgType: 'text' | 'audio' | 'image' | 'sticker' = 'text';
-
-        if (index >= 2) {
-          if (audioAssigned < audioTarget && (msg.isAudio || index % 3 === 0)) {
-            msgType = 'audio';
-            audioAssigned++;
-          } else if (
-            imageAssigned < imageTarget &&
-            index === Math.floor(total * 0.5)
-          ) {
-            msgType = 'image';
-            imageAssigned++;
-          } else if (
-            stickerAssigned < stickerTarget &&
-            index === total - 2
-          ) {
-            msgType = 'sticker';
-            stickerAssigned++;
-          }
-        }
-
-        return {
-          ...msg,
-          msgType,
-          isAudio: msgType === 'audio',
-        };
-      });
-    }
-
-    return conversation.map((msg) => ({
-      ...msg,
-      msgType: msg.msgType || (msg.isAudio ? 'audio' : 'text'),
-      isAudio: msg.msgType === 'audio' || !!msg.isAudio,
-    }));
-  }
-
-  /**
    * Creates a single warmup session (conversation) between two specific instances
    */
   async createWarmupSession(
@@ -609,11 +656,17 @@ export class WarmupService {
 
     let conversation;
     try {
-      conversation = await this.aiService.generateWarmupConversation(tenantId, {
-        messageCount: Math.floor(Math.random() * 3) + 4,
-        topics: randomTopics,
-        niche: niche || undefined,
-      });
+      conversation = await this.tryAgentConversation(tenantId, instA, instB);
+      if (!conversation) {
+        conversation = await this.aiService.generateWarmupConversation(
+          tenantId,
+          {
+            messageCount: Math.floor(Math.random() * 3) + 4,
+            topics: randomTopics,
+            niche: niche || undefined,
+          },
+        );
+      }
 
       if (!conversation || !Array.isArray(conversation)) {
         this.logger.error(
@@ -637,7 +690,7 @@ export class WarmupService {
       };
     }
 
-    conversation = this.enforceMediaProportions(conversation);
+    conversation = enforceMediaProportions(conversation);
 
     // Schedule messages
     let accumulatedDelay = startDelayMs;
@@ -682,6 +735,10 @@ export class WarmupService {
             msgType: msg.msgType || (msg.isAudio ? 'audio' : 'text'),
             isAudio: msg.msgType === 'audio' || !!msg.isAudio,
             mediaUrl: msg.mediaUrl,
+            agentProfileId: msg.agentProfileId,
+            agentGuardProfileIds: msg.agentGuardProfileIds,
+            agentTextOnly: msg.agentTextOnly,
+            agentSession: msg.agentSession,
           },
           {
             delay: accumulatedDelay,
@@ -790,15 +847,19 @@ export class WarmupService {
 
     let conversation: any[];
     try {
-      conversation = await this.aiService.generateWarmupConversation(tenantId, {
-        messageCount: Math.floor(Math.random() * 6) + 6, // 6-11 msgs
-        topics,
-        niche: niche || undefined,
-      });
+      conversation =
+        (await this.tryAgentConversation(tenantId, instA, instB)) ||
+        (await this.aiService.generateWarmupConversation(tenantId, {
+          messageCount: Math.floor(Math.random() * 6) + 6, // 6-11 msgs
+          topics,
+          niche: niche || undefined,
+        }));
     } catch (e) {
       this.logger.error(`[LIVE] AI error: ${e.message}`);
       return { success: false, reason: 'ai_error' };
     }
+
+    conversation = enforceMediaProportions(conversation);
 
     // Emit session start
     this.eventsGateway.emitToTenant(tenantId, 'warmup:live-start', {
@@ -818,6 +879,25 @@ export class WarmupService {
       instA: { id: instA.id, name: instA.instanceName, phone: instA.phone },
       instB: { id: instB.id, name: instB.instanceName, phone: instB.phone },
     };
+  }
+
+  /**
+   * Lê arquivo local de mídia pré-sintetizada (/uploads/temp_warmup/...).
+   * Retorna null se não for caminho local válido ou o arquivo não existir
+   * (nesse caso o chamador cai para a síntese padrão).
+   */
+  private readLocalMediaBuffer(mediaUrl: string): Buffer | null {
+    try {
+      if (!mediaUrl.startsWith('/uploads/')) return null;
+      const normalized = path.normalize(mediaUrl).replace(/^([/\\])+/, '');
+      if (normalized.includes('..')) return null;
+      const filepath = path.join(process.cwd(), normalized);
+      if (!fs.existsSync(filepath)) return null;
+      const buffer = fs.readFileSync(filepath);
+      return buffer.length > 0 ? buffer : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Sends messages with human-like delays and emits WS events */
@@ -860,6 +940,23 @@ export class WarmupService {
       const sender = msg.role === 'A' ? instA : instB;
       const receiver = msg.role === 'A' ? instB : instA;
       const provider = sender.provider || 'evolution';
+
+      // Conversa do agente: revalida as travas antes de CADA turno
+      // (kill switch/saúde/teto podem ter fechado no meio da sessão).
+      if (
+        msg.agentGuardProfileIds?.length &&
+        !(await this.validateAgentMessageBeforeSend(msg.agentGuardProfileIds))
+      ) {
+        this.logger.warn(
+          '[LIVE] Sessão do agente interrompida: trava fechada na revalidação.',
+        );
+        this.eventsGateway.emitToTenant(tenantId, 'warmup:live-end', {
+          sessionId,
+          totalSent: index,
+          reason: 'agent_guard_blocked',
+        });
+        break;
+      }
 
       // Emit 'typing' indicator
       this.eventsGateway.emitToTenant(tenantId, 'warmup:live-typing', {
@@ -924,9 +1021,49 @@ export class WarmupService {
             `[LIVE] Synthesizing voice for ${sender.instanceName} using profile: ${voice}, speed: ${speed}, model: ${model}`,
           );
 
-          let buffer: Buffer;
-          // Se o ID for grande, assume-se ElevenLabs clonada
-          if (voice.length > 15 && (await this.elevenLabs.hasKey(tenantId))) {
+          let buffer: Buffer | null = null;
+          let audioAlreadySent = false;
+          // Áudio já sintetizado pelo agente (voz fixa da persona):
+          // usa o arquivo direto, sem re-sintetizar com outra voz.
+          if (msg.mediaUrl) {
+            buffer = this.readLocalMediaBuffer(msg.mediaUrl);
+            if (buffer) {
+              this.logger.log(
+                `[LIVE] Usando áudio pré-sintetizado do agente (${msg.mediaUrl}), sem nova síntese.`,
+              );
+            } else if (/^https?:\/\//.test(msg.mediaUrl)) {
+              await client.sendPresence(
+                sender.instanceName,
+                receiver.phone,
+                'recording',
+                3000,
+              );
+              await client.sendMedia(sender.instanceName, receiver.phone, {
+                type: 'audio',
+                url: msg.mediaUrl,
+                filename: 'audio.mp3',
+              });
+              audioAlreadySent = true;
+              buffer = Buffer.alloc(0);
+            }
+          }
+          if (buffer && buffer.length === 0) {
+            // já enviado pela URL remota acima
+          } else if (buffer) {
+            const base64Audio = buffer.toString('base64');
+            await client.sendPresence(
+              sender.instanceName,
+              receiver.phone,
+              'recording',
+              3000,
+            );
+            await client.sendMedia(sender.instanceName, receiver.phone, {
+              type: 'audio',
+              url: base64Audio,
+              filename: 'audio.mp3',
+            });
+            audioAlreadySent = true;
+          } else if (voice.length > 15 && (await this.elevenLabs.hasKey(tenantId))) {
             try {
               this.logger.log(
                 `[LIVE] Utilizando ElevenLabs para clonagem/síntese de voz (${voice})`,
@@ -948,15 +1085,17 @@ export class WarmupService {
                 model,
               );
             }
-          } else {
+          } else if (!buffer) {
             buffer = await this.aiService.synthesizeSpeech(
               msg.content,
               voice,
               speed,
               model,
+              tenantId,
             );
           }
 
+          if (buffer && buffer.length > 0 && !audioAlreadySent) {
           // 2. Persiste em pasta pública para o provedor puxar
           const uploadsDir = path.join(process.cwd(), 'uploads', 'temp_warmup');
           if (!fs.existsSync(uploadsDir))
@@ -983,15 +1122,15 @@ export class WarmupService {
             url: base64Audio,
             filename: 'audio.mp3',
           });
+          }
         } else if (targetType === 'image') {
           currentMsgType = 'image';
-          const sampleImages = [
-            'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&auto=format&fit=crop',
-            'https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&auto=format&fit=crop',
-          ];
           const imgUrl =
             msg.mediaUrl ||
-            sampleImages[Math.floor(Math.random() * sampleImages.length)];
+            pickDefaultMedia(
+              DEFAULT_WARMUP_IMAGES,
+              `${sender.id}:${msg.content}`,
+            );
           await client.sendPresence(
             sender.instanceName,
             receiver.phone,
@@ -1005,12 +1144,12 @@ export class WarmupService {
           });
         } else if (targetType === 'sticker') {
           currentMsgType = 'sticker';
-          const sampleStickers = [
-            'https://raw.githubusercontent.com/wppconnect-team/wppconnect/main/templates/sticker.webp',
-          ];
           const stickerUrl =
             msg.mediaUrl ||
-            sampleStickers[Math.floor(Math.random() * sampleStickers.length)];
+            pickDefaultMedia(
+              DEFAULT_WARMUP_STICKERS,
+              `${sender.id}:${msg.content}`,
+            );
           await client.sendPresence(
             sender.instanceName,
             receiver.phone,
@@ -1046,6 +1185,11 @@ export class WarmupService {
         await this.instanceRepo
           .increment({ id: sender.id }, 'dailySent', 1)
           .catch(() => {});
+
+        // Sessão do agente: memória/log contam a partir do envio real.
+        if (msg.agentSession) {
+          await this.notifyAgentMessageSent(msg.agentSession);
+        }
       } catch (e) {
         this.logger.error(`[LIVE] Failed to send msg ${index}: ${e.message}`);
         status = 'error';

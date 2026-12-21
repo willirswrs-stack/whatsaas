@@ -42,6 +42,7 @@ import { ProxiesModule } from './modules/proxies/proxies.module';
 import { InboxModule } from './modules/inbox/inbox.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AutoHealingModule } from './modules/auto-healing/auto-healing.module';
+import { ChipAgentModule } from './modules/chip-agent/chip-agent.module';
 
 @Module({
   imports: [
@@ -168,6 +169,7 @@ import { AutoHealingModule } from './modules/auto-healing/auto-healing.module';
     ProxiesModule,
     InboxModule,
     AutoHealingModule,
+    ChipAgentModule,
   ],
   controllers: [AppController],
   providers: [
