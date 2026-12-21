@@ -8,7 +8,7 @@
 
 O **WhatSaas** é uma plataforma corporativa de ponta, voltada à orquestração multi-instância de WhatsApp, construção de fluxos conversacionais inteligentes e, acima de tudo, **blindagem matemática contra banimentos** por meio de IA comportamental.
 
-O ecossistema opera em uma arquitetura distribuída baseada em microsserviços locais e containers de borda:
+O ecossistema opera como um **monolito modular** (um único processo NestJS com 26 módulos bem delimitados, um banco PostgreSQL) rodando em containers — desenho simples e suficiente pra escala atual. Não é uma arquitetura de microsserviços, e este documento passa a descrever o sistema como ele é (correção P2-9, dez/2026):
 
 ### 🏗️ Stack Tecnológica Core
 *   **Backend API:** Construído sobre **NestJS (TypeScript)**, provendo alta granularidade através de Injeção de Dependências (DI), desacoplamento via `forwardRef`, controle estrito de escopo HTTP e filas de processamento robustas.
@@ -17,8 +17,8 @@ O ecossistema opera em uma arquitetura distribuída baseada em microsserviços l
     *   **PostgreSQL (15-alpine):** Banco relacional que abriga esquemas estruturados de campanhas, execuções de fluxos e configurações flexíveis via campos JSONB nativos (`metaConfig`).
     *   **Redis (7-alpine):** Motor de cache de altíssima performance e gerenciador das filas assíncronas via **BullMQ**.
 *   **Provedores de WhatsApp (Borda):**
-    *   **Evolution API (v2.3.7):** Engine multi-instância primária que provê o tráfego de mensagens, captura eventos WebSocket de grupos e gerencia sessões.
-    *   **WAHA API:** Engine secundária escalável usada para sessões singulares redundantes.
+    *   **Evolution API (v2.2.3 em produção):** Engine multi-instância primária que provê o tráfego de mensagens, captura eventos WebSocket de grupos e gerencia sessões. (O compose de desenvolvimento chegou a apontar 2.3.7; as versões foram unificadas na 2.2.3, que é a que roda — P2-5.)
+    *   **WAHA API:** Provider **parcial/legado**: o adapter existe na fábrica de provedores e há um cliente WAHA no módulo `evolution`, mas o WAHA **não está no compose de produção** e não é um pilar da operação — a engine real é a Evolution.
 
 ---
 
@@ -87,5 +87,13 @@ Configuração avançada para contornar colisões de rede no ambiente operaciona
 
 O ecossistema WhatSaas representa uma fusão de engenharia de software contemporânea e técnicas avançadas de simulação de comportamento. A flexibilidade de seu backend modular, somada à agilidade de suas engines de borda de WhatsApp e o poder generativo da OpenAI, posicionam esta arquitetura como um ativo de altíssima confiabilidade operacional.
 
-**Documento atualizado em: 13 de Maio de 2026**  
+**Documento atualizado em: 20 de Dezembro de 2026** (correção P2-9 da auditoria — o documento descrevia uma arquitetura que não é a real)  
 **Status do Sistema: Operação Estável e Saudável 🟢**
+
+### Correções estruturais aplicadas em 20/12/2026 (auditoria + frentes P0/P1/P2)
+- **Autenticação:** existe `POST /auth/refresh` de verdade, com rotação de refresh token, claim `type` separando access/refresh e detecção de reuso via Redis (P1-8). A rota pública de reset de senha foi removida (P0-1).
+- **Mídia:** uploads não são mais servidos por pasta pública — só pela rota `GET /api/v1/uploads/media/:filename`, com URL assinada (HMAC, expira) ou JWT do tenant dono (P1-2).
+- **Webhooks:** Evolution autenticado por segredo compartilhado (P0-6); Meta com verificação de `X-Hub-Signature-256` e verify token sem fallback (P1-3/P1-7) — ambos fail closed.
+- **Criptografia:** `ENCRYPTION_KEY` obrigatória (sem chave efêmera) e sal de derivação por instalação, com leitura legada dos registros antigos (P2-1).
+- **Deploy:** fonte única de verdade = `docker-compose.prod.yml` da raiz; schema de banco = somente migrations TypeORM em `backend/src/migrations/` (P2-5/P2-6).
+- **Agente por número:** módulo `chip-agent` (persona, memória e cérebro por chip) integrado ao warmup existente.
