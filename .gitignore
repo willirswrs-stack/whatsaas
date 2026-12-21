@@ -97,10 +97,21 @@ backups/
 *.sqlite3
 *.db
 # Schema/migration SQL that is source code, not data:
-!backend/database/migrations/*.sql
 !backend/scripts/*.sql
-!backend/create_flow_folders.sql
 
 # Deploy artifacts (P0-2)
 .deploy/*.zip
+
+# Faxina (P2-4): lixo que nao volta pro versionamento
+scratch/
+backend/dist_tmp/
+backend/dist_groq_tmp/
+backend/*_dump.html
+backend/*_log*.txt
+backend/backend_log*.txt
+frontend/frontend_log*.txt
+backend/test_audio_*.ts
+backend/diag_*.ts
+backend/fix_instances_now.ts
+backend/seed_voices.ts
 
