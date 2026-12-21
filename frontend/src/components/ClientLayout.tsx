@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { MotionProvider } from '@/contexts/MotionContext';
 import { LlmProvider } from '@/contexts/LlmContext';
 import { Sidebar } from './Sidebar';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -32,8 +33,9 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
 
     return (
         <ThemeProvider>
-            <Toaster position="top-right" toastOptions={{ 
-                style: { background: '#1e293b', color: '#fff', borderRadius: '12px', border: '1px solid #334155' }
+            <MotionProvider>
+            <Toaster position="top-right" toastOptions={{
+                style: { background: 'var(--surface)', color: 'var(--text-primary)', borderRadius: '12px', border: '1px solid var(--line)', boxShadow: 'var(--shadow-lg)' }
             }} />
             <AuthProvider>
                 <LlmProvider>
@@ -52,6 +54,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
                     )}
                 </LlmProvider>
             </AuthProvider>
+            </MotionProvider>
         </ThemeProvider>
     );
 }

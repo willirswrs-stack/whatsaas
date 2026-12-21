@@ -13,7 +13,7 @@ const statusColors: Record<string, string> = {
   completed: 'var(--accent-info)',
   scheduled: 'var(--accent-warning)',
   draft: 'var(--text-muted)',
-  paused: '#fb923c',
+  paused: 'var(--accent-warning)',
 };
 
 const statusLabels: Record<string, string> = {
@@ -75,7 +75,7 @@ export default function DashboardPage() {
         <div className="flex items-center gap-2 text-sm text-[var(--text-muted)]">
           <span>Última atualização:</span>
           <span className="text-[var(--text-secondary)]">Agora</span>
-          <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+          <span className="w-2 h-2 rounded-full bg-[var(--brand)] animate-pulse"></span>
         </div>
       </div>
 
@@ -134,9 +134,9 @@ export default function DashboardPage() {
                                 {statusLabels[campaign.status] || campaign.status}
                               </span>
                             </td>
-                            <td>{(campaign.sentCount || 0).toLocaleString()}</td>
-                            <td>{(campaign.deliveredCount || 0).toLocaleString()}</td>
-                            <td>{(campaign.readCount || 0).toLocaleString()}</td>
+                            <td className="mono">{(campaign.sentCount || 0).toLocaleString()}</td>
+                            <td className="mono">{(campaign.deliveredCount || 0).toLocaleString()}</td>
+                            <td className="mono">{(campaign.readCount || 0).toLocaleString()}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -161,7 +161,10 @@ export default function DashboardPage() {
                       {data?.funnelData.sent.toLocaleString()}
                     </span>
                   </div>
-                  <div className="h-10 rounded-lg bg-gradient-to-r from-purple-600 to-purple-500 flex items-center justify-center">
+                  <div
+                    className="h-10 rounded-lg flex items-center justify-center"
+                    style={{ background: 'linear-gradient(90deg, var(--brand-deep), var(--brand))' }}
+                  >
                     <span className="text-white font-bold">100%</span>
                   </div>
                 </div>
@@ -175,8 +178,8 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <div
-                    className="h-10 rounded-lg bg-gradient-to-r from-indigo-600 to-indigo-500 flex items-center justify-center"
-                    style={{ width: data?.funnelData.sent ? `${(data.funnelData.delivered / data.funnelData.sent * 100)}%` : '0%', minWidth: '60px' }}
+                    className="h-10 rounded-lg flex items-center justify-center"
+                    style={{ width: data?.funnelData.sent ? `${(data.funnelData.delivered / data.funnelData.sent * 100)}%` : '0%', minWidth: '60px', background: 'linear-gradient(90deg, var(--brand), #35c48d)' }}
                   >
                     <span className="text-white font-bold">
                       {data?.funnelData.sent ? ((data.funnelData.delivered / data.funnelData.sent) * 100).toFixed(1) : 0}%
@@ -193,8 +196,8 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <div
-                    className="h-10 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 flex items-center justify-center"
-                    style={{ width: data?.funnelData.sent ? `${(data.funnelData.read / data.funnelData.sent * 100)}%` : '0%', minWidth: '60px' }}
+                    className="h-10 rounded-lg flex items-center justify-center"
+                    style={{ width: data?.funnelData.sent ? `${(data.funnelData.read / data.funnelData.sent * 100)}%` : '0%', minWidth: '60px', background: 'linear-gradient(90deg, #35c48d, #8fe3c0)' }}
                   >
                     <span className="text-white font-bold">
                       {data?.funnelData.sent ? ((data.funnelData.read / data.funnelData.sent) * 100).toFixed(1) : 0}%

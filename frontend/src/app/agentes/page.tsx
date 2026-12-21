@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { Header } from '@/components/Header';
+import { HealthRing } from '@/components/HealthRing';
 import {
     chipAgentService,
     ChipAgentGridRow,
@@ -12,18 +13,29 @@ import {
 import { instancesService, Instance } from '@/lib/instances';
 import { getErrorMessage } from '@/lib/auth';
 
-function healthBadge(health: { score: number; status: string } | null) {
-    if (!health) return <span className="text-xs text-gray-400">saúde: —</span>;
-    const color =
-        health.score >= 70
-            ? 'text-emerald-400'
-            : health.score >= 50
-              ? 'text-yellow-400'
-              : 'text-red-400';
+// Matiz própria de cada agente (rosto do robô), estável por instância
+function agentHue(instanceId: string): number {
+    let sum = 0;
+    for (let i = 0; i < instanceId.length; i++) sum += instanceId.charCodeAt(i);
+    return sum % 360;
+}
+
+function BotFace({ instanceId }: { instanceId: string }) {
     return (
-        <span className={`text-xs font-medium ${color}`}>
-            saúde: {health.score} ({health.status})
-        </span>
+        <div
+            className="bot-face"
+            style={{ '--bot-hue': agentHue(instanceId) } as React.CSSProperties}
+            aria-hidden="true"
+        >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="M12 6V4" />
+                <circle cx="12" cy="2.8" r="1" fill="currentColor" stroke="none" />
+                <rect x="4" y="7" width="16" height="12" rx="3.5" />
+                <circle cx="9" cy="12.5" r="1.1" fill="currentColor" stroke="none" />
+                <circle cx="15" cy="12.5" r="1.1" fill="currentColor" stroke="none" />
+                <path d="M9.5 16h5" />
+            </svg>
+        </div>
     );
 }
 
@@ -164,7 +176,7 @@ export default function AgentesPage() {
                 <div className="flex items-center gap-3">
                     <div>
                         <h1 className="page-title">Agentes por Número</h1>
-                        <p className="text-sm text-gray-400">
+                        <p className="text-sm text-[var(--text-secondary)]">
                             Um agente com persona e memória para cada chip em aquecimento
                         </p>
                     </div>
@@ -208,62 +220,78 @@ export default function AgentesPage() {
             </div>
 
             {error && (
-                <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
+                <div className="mb-6 p-4 bg-[var(--danger-soft)] rounded-lg text-[var(--danger-text)] text-sm" style={{ border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)' }}>
                     {error}
                 </div>
             )}
             {successMessage && (
-                <div className="mb-6 p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 text-sm">
+                <div className="mb-6 p-4 bg-[var(--brand-soft)] rounded-lg text-[var(--brand-deep)] text-sm" style={{ border: '1px solid color-mix(in srgb, var(--brand) 30%, transparent)' }}>
                     {successMessage}
                 </div>
             )}
 
             {isLoading ? (
-                <p className="text-gray-400">Carregando...</p>
+                <p className="text-[var(--text-secondary)]">Carregando...</p>
             ) : (
                 <>
                     {/* Grade de números com agente */}
                     {rows.length === 0 ? (
-                        <p className="text-gray-400 mb-8">
+                        <p className="text-[var(--text-secondary)] mb-8">
                             Nenhum número tem agente ainda. Gere a persona de um chip abaixo para começar.
                         </p>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-10">
                             {rows.map((row) => (
-                                <div key={row.instanceId} className="glass-card p-4 flex flex-col gap-2">
-                                    <div className="flex items-start justify-between">
-                                        <div>
-                                            <h3 className="font-semibold">{row.persona.nome}</h3>
-                                            <p className="text-xs text-gray-400">
+                                <div key={row.instanceId} className="glass-card p-4 flex flex-col gap-3">
+                                    {/* Persona: rosto do robô + nome + status */}
+                                    <div className="flex items-start gap-3">
+                                        <BotFace instanceId={row.instanceId} />
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <h3 className="font-extrabold text-[0.95rem] truncate">{row.persona.nome}</h3>
+                                                <span className={`status-pill ${row.active ? 'st-live' : 'st-rest'}`}>
+                                                    <span className="dot" />
+                                                    {row.active ? 'Ativo' : 'Pausado'}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-[var(--text-secondary)] truncate">
+                                                {row.persona.profissao} · {row.persona.cidade}/{row.persona.uf}
+                                            </p>
+                                            <p className="text-[0.74rem] text-[var(--text-muted)] mono truncate">
                                                 {row.instanceName} · {row.phone}
                                             </p>
                                         </div>
-                                        <span
-                                            className={`text-xs px-2 py-1 rounded-full ${
-                                                row.active
-                                                    ? 'bg-emerald-500/15 text-emerald-400'
-                                                    : 'bg-gray-500/15 text-gray-400'
-                                            }`}
-                                        >
-                                            {row.active ? 'Ativo' : 'Pausado'}
-                                        </span>
                                     </div>
-                                    <p className="text-sm text-gray-300">
-                                        {row.persona.profissao} · {row.persona.cidade}/{row.persona.uf}
-                                    </p>
-                                    <div className="flex items-center gap-3 text-xs text-gray-400">
-                                        <span>Dia {row.warmupDay} de aquecimento</span>
-                                        <span>
-                                            Hoje: {row.dailySent}/{row.dailyLimit}
-                                        </span>
-                                        {healthBadge(row.health)}
+
+                                    {/* Saúde (anel) + aquecimento (barra) */}
+                                    <div className="flex items-center gap-4">
+                                        <HealthRing score={row.health?.score ?? null} />
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center justify-between text-xs">
+                                                <span className="font-semibold text-[var(--text-secondary)]">Aquecimento</span>
+                                                <span className="text-[var(--text-primary)]">
+                                                    dia <b>{row.warmupDay}</b> de 30
+                                                </span>
+                                            </div>
+                                            <div className="progress-bar mt-1.5">
+                                                <div
+                                                    className="progress-fill"
+                                                    style={{ width: `${Math.min(100, Math.round((row.warmupDay / 30) * 100))}%` }}
+                                                />
+                                            </div>
+                                            <p className="text-[0.74rem] text-[var(--text-muted)] mt-1.5 mono">
+                                                Hoje: {row.dailySent}/{row.dailyLimit} envios
+                                                {row.health ? ` · ${row.health.status}` : ' · saúde sem dados'}
+                                            </p>
+                                        </div>
                                     </div>
+
                                     {row.lastAction && (
-                                        <p className="text-xs text-gray-500 truncate">
+                                        <p className="text-xs text-[var(--text-muted)] truncate">
                                             Última ação: {row.lastAction.action} — {row.lastAction.reason}
                                         </p>
                                     )}
-                                    <div className="flex gap-2 mt-2">
+                                    <div className="flex gap-2 mt-auto">
                                         <button
                                             className="btn btn-secondary btn-sm"
                                             onClick={() => openDetail(row.instanceId)}
@@ -314,7 +342,7 @@ export default function AgentesPage() {
                                     <div key={inst.id} className="glass-card p-4 flex items-center justify-between">
                                         <div>
                                             <p className="font-medium">{inst.instanceName}</p>
-                                            <p className="text-xs text-gray-400">{inst.phone}</p>
+                                            <p className="text-xs text-[var(--text-secondary)] mono">{inst.phone}</p>
                                         </div>
                                         <button
                                             className="btn btn-success btn-sm"
@@ -351,7 +379,7 @@ export default function AgentesPage() {
                             </div>
 
                             {!selected.hasAgent ? (
-                                <p className="text-gray-400">
+                                <p className="text-[var(--text-secondary)]">
                                     Este número ainda não tem agente. Use “Gerar persona” na lista acima.
                                 </p>
                             ) : (
@@ -370,7 +398,7 @@ export default function AgentesPage() {
                                                 ] as const
                                             ).map(([field, label]) => (
                                                 <label key={field} className="block">
-                                                    <span className="text-xs text-gray-400">{label}</span>
+                                                    <span className="text-xs text-[var(--text-secondary)]">{label}</span>
                                                     <input
                                                         className="input w-full mt-1"
                                                         value={editForm[field]}
@@ -421,21 +449,30 @@ export default function AgentesPage() {
                                                     </button>
                                                 )}
                                             </div>
-                                            <p className="text-xs text-gray-500">
-                                                Status: {selected.active ? 'Ativo' : 'Pausado'} · Dia{' '}
-                                                {selected.warmupDay} · Hoje {selected.dailySent}/
-                                                {selected.dailyLimit}
-                                                {selected.profile?.elevenlabsVoiceId
-                                                    ? ` · Voz: ${selected.profile.elevenlabsVoiceId}`
-                                                    : ' · Sem voz fixa (usa a padrão)'}
-                                            </p>
+                                            <div className="flex flex-wrap items-center gap-2 pt-2">
+                                                <p className="text-xs text-[var(--text-muted)]">
+                                                    Status: {selected.active ? 'Ativo' : 'Pausado'} · Dia{' '}
+                                                    {selected.warmupDay} · Hoje{' '}
+                                                    <span className="mono">{selected.dailySent}/{selected.dailyLimit}</span>
+                                                </p>
+                                                {selected.profile?.elevenlabsVoiceId ? (
+                                                    <span className="tag tag-voice">
+                                                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                            <path d="M12 2c1.1 0 2 .9 2 2v8c0 1.1-.9 2-2 2s-2-.9-2-2V4c0-1.1.9-2 2-2zm7 9c0 3.87-3.13 7-7 7s-7-3.13-7-7H3c0 4.53 3.32 8.36 7.57 8.93V22h2.86v-3.07c4.25-.57 7.57-4.4 7.57-8.93h-2z" />
+                                                        </svg>
+                                                        Voz: {selected.profile.elevenlabsVoiceId}
+                                                    </span>
+                                                ) : (
+                                                    <span className="tag">Sem voz fixa (usa a padrão)</span>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
 
                                     <div>
                                         <h3 className="font-medium mb-3">Decisões do agente</h3>
                                         {log.length === 0 ? (
-                                            <p className="text-sm text-gray-400">
+                                            <p className="text-sm text-[var(--text-secondary)]">
                                                 Nenhuma decisão registrada ainda.
                                             </p>
                                         ) : (
@@ -446,11 +483,11 @@ export default function AgentesPage() {
                                                         className="text-sm border-b border-[var(--border-color)] pb-2"
                                                     >
                                                         <span className="font-medium">{entry.action}</span>{' '}
-                                                        <span className="text-gray-400">
+                                                        <span className="mono text-xs text-[var(--text-muted)]">
                                                             {new Date(entry.createdAt).toLocaleString('pt-BR')}
                                                         </span>
                                                         {entry.reason && (
-                                                            <p className="text-gray-400">{entry.reason}</p>
+                                                            <p className="text-[var(--text-secondary)]">{entry.reason}</p>
                                                         )}
                                                     </li>
                                                 ))}
