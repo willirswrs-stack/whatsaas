@@ -9,26 +9,53 @@ export class CryptoService {
   private readonly ivLength = 16; // 128 bits
   private readonly authTagLength = 16;
   private readonly key: Buffer;
+  /**
+   * Chave derivada com o sal fixo antigo ('whatsaas-salt'). Mantida SOMENTE
+   * como fallback de leitura, para nao tornar ilegivel o que ja foi
+   * criptografado antes da correcao P2-1. Nada novo e gravado com ela.
+   */
+  private readonly legacyKey: Buffer;
 
   constructor() {
     const secretKey = process.env.ENCRYPTION_KEY;
 
+    // P2-1: antes, sem ENCRYPTION_KEY o servico gerava uma chave ALEATORIA
+    // a cada boot — tudo o que estava criptografado virava ilegivel no
+    // restart seguinte, silenciosamente. Agora a ausencia da chave e um
+    // erro fatal e explicito na subida.
     if (!secretKey) {
-      this.logger.warn(
-        'ENCRYPTION_KEY not set. Generating a random key for development.',
-      );
-      // In production, this should be a persistent key from environment
-      this.key = crypto.randomBytes(this.keyLength);
-    } else {
-      // Derive a consistent key from the secret using PBKDF2
-      this.key = crypto.pbkdf2Sync(
-        secretKey,
-        'whatsaas-salt', // Salt for key derivation
-        100000,
-        this.keyLength,
-        'sha256',
+      throw new Error(
+        'ENCRYPTION_KEY nao definida. Defina uma chave forte (>= 32 caracteres) ' +
+          'no ambiente; sem ela o servico de criptografia nao sobe (P2-1).',
       );
     }
+
+    // P2-1: o sal do PBKDF2 era a string fixa publica 'whatsaas-salt'.
+    // Agora o sal e por instalacao: ENCRYPTION_SALT, se definida; caso
+    // contrario, um sal deterministico derivado da propria chave da
+    // instalacao (unico por instalacao, estavel entre restarts).
+    const salt =
+      process.env.ENCRYPTION_SALT ||
+      crypto
+        .createHash('sha256')
+        .update(`whatsaas-kdf-salt:${secretKey}`)
+        .digest();
+
+    this.key = crypto.pbkdf2Sync(
+      secretKey,
+      salt,
+      100000,
+      this.keyLength,
+      'sha256',
+    );
+
+    this.legacyKey = crypto.pbkdf2Sync(
+      secretKey,
+      'whatsaas-salt',
+      100000,
+      this.keyLength,
+      'sha256',
+    );
   }
 
   /**
@@ -65,33 +92,45 @@ export class CryptoService {
    */
   decrypt(encryptedData: string): string {
     try {
-      const combined = Buffer.from(encryptedData, 'base64');
-
-      // Extract iv, authTag, and ciphertext
-      const iv = combined.subarray(0, this.ivLength);
-      const authTag = combined.subarray(
-        this.ivLength,
-        this.ivLength + this.authTagLength,
-      );
-      const ciphertext = combined.subarray(this.ivLength + this.authTagLength);
-
-      const decipher = crypto.createDecipheriv(this.algorithm, this.key, iv, {
-        authTagLength: this.authTagLength,
-      });
-      decipher.setAuthTag(authTag);
-
-      let decrypted = decipher.update(
-        ciphertext.toString('hex'),
-        'hex',
-        'utf8',
-      );
-      decrypted += decipher.final('utf8');
-
-      return decrypted;
-    } catch (error) {
-      this.logger.error(`Decryption error: ${error.message}`);
-      throw new Error('Failed to decrypt data');
+      return this.decryptWithKey(encryptedData, this.key);
+    } catch {
+      // Fallback de migracao (P2-1): registros antigos foram criptografados
+      // com a chave derivada do sal fixo. Tenta a chave legada antes de
+      // desistir; registros novos nunca dependem dela.
+      try {
+        const plaintext = this.decryptWithKey(encryptedData, this.legacyKey);
+        this.logger.warn(
+          'Registro descriptografado com a chave legada (sal fixo antigo); ' +
+            'ele sera regravado com a chave atual no proximo update.',
+        );
+        return plaintext;
+      } catch (error) {
+        this.logger.error(`Decryption error: ${error.message}`);
+        throw new Error('Failed to decrypt data');
+      }
     }
+  }
+
+  private decryptWithKey(encryptedData: string, key: Buffer): string {
+    const combined = Buffer.from(encryptedData, 'base64');
+
+    // Extract iv, authTag, and ciphertext
+    const iv = combined.subarray(0, this.ivLength);
+    const authTag = combined.subarray(
+      this.ivLength,
+      this.ivLength + this.authTagLength,
+    );
+    const ciphertext = combined.subarray(this.ivLength + this.authTagLength);
+
+    const decipher = crypto.createDecipheriv(this.algorithm, key, iv, {
+      authTagLength: this.authTagLength,
+    });
+    decipher.setAuthTag(authTag);
+
+    let decrypted = decipher.update(ciphertext.toString('hex'), 'hex', 'utf8');
+    decrypted += decipher.final('utf8');
+
+    return decrypted;
   }
 
   /**

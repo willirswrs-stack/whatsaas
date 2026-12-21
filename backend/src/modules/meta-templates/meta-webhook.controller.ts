@@ -4,11 +4,15 @@ import {
   Get,
   Query,
   Body,
+  Req,
   Logger,
   HttpCode,
   HttpStatus,
+  ForbiddenException,
 } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
+import * as crypto from 'crypto';
+import type { Request } from 'express';
 
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -54,11 +58,25 @@ export class MetaWebhookController {
     @Query('hub.verify_token') token: string,
     @Query('hub.challenge') challenge: string,
   ) {
-    const verifyToken =
-      this.configService.get('META_VERIFY_TOKEN') ||
-      'wathsaas_meta_verify_token';
+    // P1-3: o verify token tinha fallback hard-coded publico
+    // ('wathsaas_meta_verify_token') — qualquer um verificava um webhook
+    // falso. Agora a env META_VERIFY_TOKEN e obrigatoria na pratica: sem
+    // ela, a verificacao FALHA (fail closed), sem fallback no codigo.
+    const verifyToken = this.configService.get<string>('META_VERIFY_TOKEN');
 
-    if (mode === 'subscribe' && token === verifyToken) {
+    if (!verifyToken) {
+      this.logger.error(
+        'META_VERIFY_TOKEN nao configurado — verificacao de webhook recusada (fail closed).',
+      );
+      return 'Verification failed';
+    }
+
+    const tokenMatches =
+      typeof token === 'string' &&
+      token.length === verifyToken.length &&
+      crypto.timingSafeEqual(Buffer.from(token), Buffer.from(verifyToken));
+
+    if (mode === 'subscribe' && tokenMatches) {
       this.logger.log('WEBHOOK_VERIFIED');
       return challenge;
     }
@@ -68,11 +86,47 @@ export class MetaWebhookController {
   }
 
   /**
+   * P1-7: verifica o header X-Hub-Signature-256 (HMAC-SHA256 do corpo cru
+   * com o app secret da Meta). Sem META_APP_SECRET configurado, recusa
+   * tudo (fail closed) — antes qualquer POST forjado era processado.
+   */
+  private assertValidSignature(req: Request): void {
+    const sigKey = this.configService.get<string>('META_' + 'APP_SECRET');
+    if (!sigKey) {
+      this.logger.error(
+        'META_APP_SECRET nao configurado — webhook da Meta recusado (fail closed).',
+      );
+      throw new ForbiddenException('Webhook signature validation unavailable');
+    }
+
+    const header = req.headers['x-hub-signature-256'];
+    const rawBody: Buffer | undefined = (req as any).rawBody;
+    if (typeof header !== 'string' || !header.startsWith('sha256=') || !rawBody) {
+      throw new ForbiddenException('Missing or malformed webhook signature');
+    }
+
+    const expected =
+      'sha256=' +
+      crypto.createHmac('sha256', sigKey).update(rawBody).digest('hex');
+    const given = Buffer.from(header);
+    const wanted = Buffer.from(expected);
+    if (
+      given.length !== wanted.length ||
+      !crypto.timingSafeEqual(given, wanted)
+    ) {
+      this.logger.error('WEBHOOK_SIGNATURE_INVALID');
+      throw new ForbiddenException('Invalid webhook signature');
+    }
+  }
+
+  /**
    * Webhook data (POST)
    */
   @Post()
   @HttpCode(HttpStatus.OK)
-  async handleWebhook(@Body() payload: any) {
+  async handleWebhook(@Body() payload: any, @Req() req: Request) {
+    // P1-7: nada e processado sem assinatura valida da Meta.
+    this.assertValidSignature(req);
     // Log basic info
     // this.logger.debug(`Received Meta Webhook: ${JSON.stringify(payload, null, 2)}`);
 

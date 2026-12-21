@@ -10,6 +10,7 @@ interface JwtPayload {
   email: string;
   tenantId: string;
   role: string;
+  type?: string;
 }
 
 @Injectable()
@@ -26,6 +27,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
+    // P1-8: refresh token NAO e access token — antes os dois eram
+    // indistinguiveis e o refresh (30 dias) abria qualquer rota protegida.
+    if (payload.type === 'refresh') {
+      throw new UnauthorizedException(
+        'Refresh token cannot be used as an access token',
+      );
+    }
     const user = await this.authService.validateUser(payload.sub);
     if (!user) {
       throw new UnauthorizedException('User not found');

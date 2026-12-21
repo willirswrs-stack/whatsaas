@@ -30,7 +30,8 @@ export class ProxiesService {
       where: { id: proxyId, tenantId },
     });
     if (!proxy) {
-      throw new Error('Proxy não encontrado para esta conta.');
+      // Padronizado com deleteProxy: erro generico viraria 500; o correto e 404.
+      throw new NotFoundException('Proxy não encontrado para esta conta.');
     }
 
     proxy.assignedInstanceId = instanceId;

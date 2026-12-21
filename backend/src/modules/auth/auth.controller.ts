@@ -21,8 +21,10 @@ import {
   RegisterDto,
   LoginDto,
   AuthResponseDto,
+  RefreshTokenDto,
   SocialExchangeTokenDto,
 } from './dto/auth.dto';
+import { Throttle } from '@nestjs/throttler';
 
 
 @ApiTags('auth')
@@ -33,6 +35,10 @@ export class AuthController {
     private configService: ConfigService,
   ) {}
 
+  // P2-2 (parcial): o registro publico segue aberto (decisao de produto —
+  // verificacao de e-mail/captcha/convite — pendente do Willian), mas com
+  // throttle proprio bem mais estrito que o global, como barreira de abuso.
+  @Throttle({ default: { limit: 10, ttl: 3600000 } })
   @Post('register')
   @ApiOperation({ summary: 'Register a new tenant and user' })
   @ApiResponse({ status: 201, description: 'Registration successful' })
@@ -48,6 +54,18 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
   async login(@Body() dto: LoginDto): Promise<AuthResponseDto> {
     return this.authService.login(dto);
+  }
+
+  // P1-8: a rota POST /auth/refresh NAO existia e o frontend ja a chamava
+  // a cada 401 — sessao expirava com logout forcado. Agora existe de
+  // verdade, com rotacao + deteccao de reuso (ver AuthService.refreshTokens).
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Exchange a refresh token for a new token pair' })
+  @ApiResponse({ status: 200, description: 'Tokens rotated successfully' })
+  @ApiResponse({ status: 401, description: 'Invalid or expired refresh token' })
+  async refresh(@Body() dto: RefreshTokenDto): Promise<AuthResponseDto> {
+    return this.authService.refreshTokens(dto.refreshToken);
   }
 
   // P0-1 (account takeover): a rota publica POST /auth/reset-password foi
