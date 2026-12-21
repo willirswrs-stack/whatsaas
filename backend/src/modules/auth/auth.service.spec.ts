@@ -288,4 +288,43 @@ describe('AuthService', () => {
       );
     });
   });
+
+  describe('seed (planos)', () => {
+    it('cria os planos com billingCycle MONTHLY (formato que /planos filtra)', async () => {
+      planRepo.findOne!.mockResolvedValue(null);
+      planRepo.create!.mockImplementation((data: any) => data);
+      planRepo.save!.mockImplementation(async (data: any) => data);
+      userRepo.findOne!.mockResolvedValue(
+        mockUser({ email: 'admin@whatsaas.com', role: 'super_admin' as any }),
+      );
+
+      await service.seed();
+
+      const createdPlans = planRepo.create!.mock.calls.map((c: any[]) => c[0]);
+      expect(createdPlans.length).toBe(4);
+      for (const plan of createdPlans) {
+        expect(plan.billingCycle).toBe('MONTHLY');
+      }
+      const starter = createdPlans.find((p: any) => p.name === 'Starter');
+      expect(starter.price).toBe(97);
+    });
+
+    it('normaliza plano existente com billingCycle legado (monthly minúsculo)', async () => {
+      const legacy = mockSubscriptionPlan({
+        name: 'Starter',
+        billingCycle: 'monthly',
+      } as any);
+      planRepo.findOne!.mockResolvedValue(legacy);
+      planRepo.save!.mockImplementation(async (data: any) => data);
+      userRepo.findOne!.mockResolvedValue(
+        mockUser({ email: 'admin@whatsaas.com', role: 'super_admin' as any }),
+      );
+
+      await service.seed();
+
+      expect(legacy.billingCycle).toBe('MONTHLY');
+      expect(planRepo.save).toHaveBeenCalledWith(legacy);
+      expect(planRepo.create).not.toHaveBeenCalled();
+    });
+  });
 });
