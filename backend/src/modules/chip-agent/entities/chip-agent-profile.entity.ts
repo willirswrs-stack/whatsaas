@@ -50,7 +50,7 @@ export class ChipAgentProfile {
   @Column('jsonb', { name: 'persona', default: {} })
   persona: ChipAgentPersona;
 
-  @Column({ name: 'elevenlabs_voice_id', nullable: true })
+  @Column({ name: 'elevenlabs_voice_id', type: 'varchar', nullable: true })
   elevenlabsVoiceId: string | null;
 
   @Column('jsonb', { name: 'janelas_atividade', default: [] })
