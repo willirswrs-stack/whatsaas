@@ -256,22 +256,11 @@ export class AdminService {
   }
 
   async getRecentLogs() {
-    // Futura implementação: Ler stream de arquivos do Winston/Pino
-    // Por enquanto, retorna mock de estrutura de logs
-    return [
-      {
-        timestamp: new Date(),
-        level: 'info',
-        message: 'Servidor iniciado com sucesso.',
-        context: 'Bootstrap',
-      },
-      {
-        timestamp: new Date(Date.now() - 5000),
-        level: 'warn',
-        message: 'Tentativa de acesso inválida detectada.',
-        context: 'Auth',
-      },
-    ];
+    // Futura implementação: ler stream de arquivos do Winston/Pino.
+    // Até lá, retorna lista vazia — NUNCA logs fabricados: a página
+    // /admin/logs mostra o estado honesto "sem logs" em vez de
+    // entradas de exemplo apresentadas como reais.
+    return [];
   }
 
   async getApiSettings() {

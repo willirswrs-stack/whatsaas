@@ -80,7 +80,11 @@ export default function PlansPage() {
         return formatPrice(price / months) + '/mês';
     };
 
-    const filteredPlans = plans.filter(p => p.billingCycle === cycle).sort((a, b) => a.price - b.price);
+    // Comparação tolerante a maiúsculas/minúsculas: planos antigos foram
+    // gravados com o default 'monthly' da entidade e não podem sumir da página.
+    const filteredPlans = plans
+        .filter(p => (p.billingCycle || 'MONTHLY').toUpperCase() === cycle)
+        .sort((a, b) => a.price - b.price);
 
     if (loading) {
         return (
@@ -126,6 +130,19 @@ export default function PlansPage() {
                     ))}
                 </div>
             </div>
+
+            {/* Estado vazio honesto: nenhum plano neste ciclo */}
+            {filteredPlans.length === 0 && (
+                <div className="glass-card p-10 text-center max-w-2xl mx-auto">
+                    <p className="text-lg font-semibold text-[var(--text-primary)]">
+                        Nenhum plano disponível para este ciclo no momento.
+                    </p>
+                    <p className="text-sm text-[var(--text-secondary)] mt-2">
+                        Ainda não há planos cadastrados com esta periodicidade. Tente o ciclo Mensal
+                        ou fale com o suporte.
+                    </p>
+                </div>
+            )}
 
             {/* Grid de Preços */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">

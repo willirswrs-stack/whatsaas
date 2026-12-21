@@ -254,20 +254,37 @@ export class AuthService {
 
   async seed() {
     // 1. Create Plans
+    // billingCycle precisa ser 'MONTHLY' (maiúsculo): é o formato que a
+    // página /planos filtra. Sem ele, a entidade gravava o default
+    // 'monthly' (minúsculo) e a página de planos renderizava vazia.
     const plans = [
-      { name: 'Free', price: 0, maxInstances: 1, maxMonthlyMessages: 1000 },
+      {
+        name: 'Free',
+        price: 0,
+        maxInstances: 1,
+        maxMonthlyMessages: 1000,
+        billingCycle: 'MONTHLY',
+      },
       {
         name: 'Starter',
         price: 97,
         maxInstances: 3,
         maxMonthlyMessages: 10000,
+        billingCycle: 'MONTHLY',
       },
-      { name: 'Pro', price: 197, maxInstances: 10, maxMonthlyMessages: 50000 },
+      {
+        name: 'Pro',
+        price: 197,
+        maxInstances: 10,
+        maxMonthlyMessages: 50000,
+        billingCycle: 'MONTHLY',
+      },
       {
         name: 'Enterprise',
         price: 497,
         maxInstances: 50,
         maxMonthlyMessages: 1000000,
+        billingCycle: 'MONTHLY',
       },
     ];
 
@@ -275,6 +292,11 @@ export class AuthService {
       const exists = await this.planRepo.findOne({ where: { name: p.name } });
       if (!exists) {
         await this.planRepo.save(this.planRepo.create(p));
+      } else if (exists.billingCycle !== 'MONTHLY') {
+        // Normaliza planos antigos gravados sem ciclo ou com o default
+        // 'monthly' minúsculo da entidade.
+        exists.billingCycle = 'MONTHLY';
+        await this.planRepo.save(exists);
       }
     }
 
